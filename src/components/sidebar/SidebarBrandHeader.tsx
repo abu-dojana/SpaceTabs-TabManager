@@ -44,7 +44,16 @@ export const SidebarBrandHeader: React.FC<SidebarBrandHeaderProps> = ({
                 title={syncInfo.lastSyncError || 'Sync Error — Click to configure'}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-                <span>Sync Error</span>
+                <span>{syncInfo.authExpired ? 'Reconnect Drive' : 'Sync Error'}</span>
+              </button>
+            ) : syncInfo.status === 'offline' ? (
+              <button
+                onClick={onOpenCloudSettings}
+                className="text-[11px] text-slate-400 flex items-center gap-1 font-medium hover:underline cursor-pointer"
+                title="Browser is offline — Cloud Sync will resume when reconnected"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                <span>Offline</span>
               </button>
             ) : (
               <button
@@ -98,9 +107,11 @@ export const SidebarBrandHeader: React.FC<SidebarBrandHeaderProps> = ({
           className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-slate-950 ${
             syncInfo?.profile
               ? syncInfo.status === 'syncing'
-                ? 'bg-amber-400 animate-spin'
+                ? 'bg-amber-400 animate-pulse'
                 : syncInfo.status === 'error'
                 ? 'bg-rose-500'
+                : syncInfo.status === 'offline'
+                ? 'bg-slate-400'
                 : 'bg-emerald-400'
               : 'bg-slate-500'
           }`}

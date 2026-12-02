@@ -2,6 +2,7 @@ import { type Tombstone } from '@/db/schema';
 import {
   type GoogleUserProfile,
   type CloudSyncSettings,
+  type SyncMeta,
   DEFAULT_SYNC_SETTINGS,
   STORAGE_KEY_PROFILE,
   STORAGE_KEY_TOKEN,
@@ -13,6 +14,7 @@ import { notifyStatusChange } from './status';
 
 const TOMBSTONE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 let tombstoneWriteQueue: Promise<void> = Promise.resolve();
+let metaWriteQueue: Promise<void> = Promise.resolve();
 
 /**
  * Records a tombstone when a space, tab, note, task, or resource is deleted.
@@ -65,7 +67,11 @@ export async function getTombstones(): Promise<Tombstone[]> {
 }
 
 export async function setTombstones(tombstones: Tombstone[]): Promise<void> {
-  await chrome.storage.local.set({ [STORAGE_KEY_TOMBSTONES]: tombstones });
+  const nextTask = tombstoneWriteQueue.then(async () => {
+    await chrome.storage.local.set({ [STORAGE_KEY_TOMBSTONES]: tombstones });
+  });
+  tombstoneWriteQueue = nextTask.catch(() => {});
+  return nextTask;
 }
 
 export async function getGoogleProfile(): Promise<GoogleUserProfile | null> {
@@ -109,13 +115,7 @@ export async function updateCloudSyncSettings(
   return updated;
 }
 
-export async function getSyncMeta(): Promise<{
-  lastSyncTime: number | null;
-  folderId?: string;
-  fileId?: string;
-  folderUrl?: string;
-  lastError?: string | null;
-}> {
+export async function getSyncMeta(): Promise<SyncMeta> {
   try {
     const res = await chrome.storage.local.get(STORAGE_KEY_META);
     return res[STORAGE_KEY_META] || { lastSyncTime: null, lastError: null };
@@ -124,15 +124,44 @@ export async function getSyncMeta(): Promise<{
   }
 }
 
-export async function updateSyncMeta(meta: {
-  lastSyncTime?: number | null;
-  folderId?: string;
-  fileId?: string;
-  folderUrl?: string;
-  lastError?: string | null;
-}): Promise<void> {
-  const current = await getSyncMeta();
-  const updated = { ...current, ...meta };
-  await chrome.storage.local.set({ [STORAGE_KEY_META]: updated });
-  notifyStatusChange();
+/**
+ * Serialized partial update to `spacetabs_sync_meta`. Passing `undefined` for an optional key
+ * removes that key cleanly from persisted metadata.
+ */
+export async function updateSyncMeta(meta: Partial<SyncMeta>): Promise<void> {
+  const nextTask = metaWriteQueue.then(async () => {
+    const current = await getSyncMeta();
+    const merged: Record<string, unknown> = { ...current };
+    delete merged.remoteVersion;
+    for (const [key, val] of Object.entries(meta)) {
+      if (val === undefined) {
+        delete merged[key];
+      } else {
+        merged[key] = val;
+      }
+    }
+    await chrome.storage.local.set({ [STORAGE_KEY_META]: merged });
+    notifyStatusChange();
+  });
+  metaWriteQueue = nextTask.catch(() => {});
+  return nextTask;
+}
+
+/**
+ * Clears account-bound Drive metadata on sign-out so folder/file IDs and hashes
+ * never leak across different Google accounts.
+ */
+export async function clearSyncAccountMeta(): Promise<void> {
+  const nextTask = metaWriteQueue.then(async () => {
+    const clean: SyncMeta = {
+      lastSyncTime: null,
+      lastCheckedAt: null,
+      lastError: null,
+      syncState: 'idle',
+    };
+    await chrome.storage.local.set({ [STORAGE_KEY_META]: clean });
+    notifyStatusChange();
+  });
+  metaWriteQueue = nextTask.catch(() => {});
+  return nextTask;
 }

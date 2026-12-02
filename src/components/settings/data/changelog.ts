@@ -12,6 +12,33 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: '1.6.1',
+    title:
+      'Version 1.6.1 — Reliable Google Drive Background Sync, Silent Brave Renewal & Quota Optimization',
+    items: [
+      {
+        lead: 'Truthful Live Sync Status & Timeout Protection:',
+        description:
+          'Unified Google Drive sync status across the Background Service Worker and all Dashboard windows so active syncs, offline pauses, and reconnect states are always reflected accurately in the sidebar, with strict request and lock timeouts preventing silent background stalls.',
+      },
+      {
+        lead: 'Silent Background Token Renewal & 1-Click Reconnect (Brave & Chromium):',
+        description:
+          'Added silent OAuth renewal (prompt=none + login_hint) for Brave, Edge, Vivaldi, and Arc so hourly tokens refresh seamlessly in the background, plus 1-click interactive reconnect directly from "Sync Now" without needing to sign out.',
+      },
+      {
+        lead: 'Smart Quota-Aware Sync & 100-Revision Backup Preservation:',
+        description:
+          'Idle background checks now verify Google Drive metadata in a single lightweight request with zero redundant downloads or duplicate file revisions, while creating, quick-saving, importing, or deleting a Space triggers a coalesced background sync.',
+      },
+      {
+        lead: 'Preserved 5m Sync Schedule & Hardened Account Isolation:',
+        description:
+          'Fixed extension updates and worker wakeups resetting 5-minute sync schedules to 15 minutes, added trashed-file recovery, awaited deletion tombstones across Notes, Tasks, and Resources, and ensured Sign Out clears all account-bound Drive metadata.',
+      },
+    ],
+  },
+  {
     version: '1.6.0',
     title:
       'Version 1.6.0 — In-Canvas Tab Groups, 1-Click "Group by Domain" & Upgraded Dark Themes',

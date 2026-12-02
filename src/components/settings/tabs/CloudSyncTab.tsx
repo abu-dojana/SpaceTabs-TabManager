@@ -96,7 +96,7 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
                   </p>
                   <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
                     <Clock className="w-3 h-3" />
-                    Last synced: {formatSyncTimestamp(syncInfo.lastSyncTime)}
+                    Last synced: {formatSyncTimestamp(syncInfo.lastCheckedAt ?? syncInfo.lastSyncTime)}
                   </p>
                 </div>
               </div>
@@ -113,7 +113,11 @@ export const CloudSyncTab: React.FC<CloudSyncTabProps> = ({
                     }`}
                   />
                   <span>
-                    {isSyncingNow || syncInfo.status === 'syncing' ? 'Syncing...' : 'Sync Now'}
+                    {isSyncingNow || syncInfo.status === 'syncing'
+                      ? 'Syncing...'
+                      : syncInfo.authExpired
+                      ? 'Reconnect & Sync'
+                      : 'Sync Now'}
                   </span>
                 </button>
                 <button

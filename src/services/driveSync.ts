@@ -1,4 +1,6 @@
 export * from './driveSync/types';
+export * from './driveSync/http';
+export * from './driveSync/hash';
 export * from './driveSync/lock';
 export * from './driveSync/storage';
 export * from './driveSync/status';

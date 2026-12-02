@@ -8,6 +8,7 @@ import {
   setWindowActiveSpaceId,
   getNextSpaceOrder,
 } from '@/services/tabManager';
+import { requestSoonSync } from '@/services/driveSync';
 import {
   ExternalLink,
   Layers,
@@ -209,6 +210,7 @@ export const Header: React.FC = () => {
         // Transition immediately into the new space
         setActiveSpaceId(newSpaceId);
       }
+      await requestSoonSync();
     } else {
       // Rename existing space
       await db.spaces.update(activeSpaceId, {

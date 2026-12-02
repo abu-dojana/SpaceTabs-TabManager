@@ -25,7 +25,9 @@ import {
 } from '@/services/suspension';
 import {
   DRIVE_SYNC_ALARM,
-  setupDriveSyncAlarm,
+  DRIVE_SYNC_SOON_ALARM,
+  ensureDriveSyncAlarm,
+  flushUnsyncedOnClose,
   syncNow,
   getCloudSyncSettings,
   getGoogleProfile,
@@ -35,15 +37,16 @@ export default defineBackground(() => {
   // Synchronously bind alarm listener so Service Worker receives wakeups reliably
   initSuspensionListener();
 
-  // Background Drive Sync alarm listener
+  // Background Drive Sync alarm listener (periodic schedule + coalesced big-action sync)
   chrome.alarms?.onAlarm?.addListener(async (alarm) => {
-    if (alarm.name === DRIVE_SYNC_ALARM) {
+    if (alarm.name === DRIVE_SYNC_ALARM || alarm.name === DRIVE_SYNC_SOON_ALARM) {
       try {
         const settings = await getCloudSyncSettings();
         const profile = await getGoogleProfile();
         if (settings.enabled && settings.autoSync && profile) {
-          console.log('[Background] Executing scheduled Google Drive sync...');
-          await syncNow();
+          const trigger = alarm.name === DRIVE_SYNC_SOON_ALARM ? 'action' : 'alarm';
+          console.log(`[Background] Executing Google Drive sync (${trigger})...`);
+          await syncNow({ interactive: false, trigger });
         }
       } catch (err) {
         console.warn('[Background] Drive sync alarm failed:', err);
@@ -236,16 +239,18 @@ export default defineBackground(() => {
     await setupSuspensionAlarms();
     const syncSettings = await getCloudSyncSettings();
     if (syncSettings.enabled && syncSettings.syncOnStartup) {
-      syncNow().catch((e) => console.warn('[Background] Startup Drive sync error:', e));
+      syncNow({ interactive: false, trigger: 'startup' }).catch((e) =>
+        console.warn('[Background] Startup Drive sync error:', e)
+      );
     }
-    await setupDriveSyncAlarm(syncSettings.syncIntervalMinutes);
+    await ensureDriveSyncAlarm();
     await initializeAllWindows();
   });
 
   chrome.runtime.onInstalled.addListener(async () => {
     await migrateLegacyUnsavedTabs();
     await setupSuspensionAlarms();
-    await setupDriveSyncAlarm();
+    await ensureDriveSyncAlarm();
     await initializeAllWindows();
   });
 
@@ -311,6 +316,7 @@ export default defineBackground(() => {
       const remaining = await chrome.windows.getAll({ windowTypes: ['normal'] });
       if (remaining.filter((w) => w.id !== windowId).length === 0) {
         await resetSessionInitialization();
+        await flushUnsyncedOnClose();
       }
     } catch {
       // Ignored
@@ -506,5 +512,6 @@ export default defineBackground(() => {
   });
 
   // Immediate check on Service Worker startup / load unpacked
+  ensureDriveSyncAlarm();
   initializeAllWindows();
 });

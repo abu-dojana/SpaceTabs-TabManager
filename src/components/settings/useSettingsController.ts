@@ -25,7 +25,7 @@ import {
   getDriveSyncInfo,
   subscribeSyncStatus,
   updateCloudSyncSettings,
-  setupDriveSyncAlarm,
+  ensureDriveSyncAlarm,
   type DriveSyncInfo,
 } from '@/services/driveSync';
 import { syncSpaceVisualTabOrder } from '@/services/tabManager';
@@ -355,7 +355,7 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
 
   const handleSyncNow = async () => {
     setIsSyncingNow(true);
-    const res = await syncNow();
+    const res = await syncNow({ interactive: true, trigger: 'manual' });
     setIsSyncingNow(false);
     if (res.success) {
       showToast(res.message);
@@ -366,7 +366,7 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
 
   const handleForcePush = async () => {
     setIsPushing(true);
-    const res = await forcePushToDrive();
+    const res = await forcePushToDrive({ interactive: true });
     setIsPushing(false);
     if (res.success) {
       showToast(res.message);
@@ -377,7 +377,7 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
 
   const handleForcePull = async () => {
     setIsPulling(true);
-    const res = await forcePullFromDrive();
+    const res = await forcePullFromDrive({ interactive: true });
     setIsPulling(false);
     setConfirmPullModal(false);
     if (res.success) {
@@ -391,13 +391,16 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
     if (!syncInfo) return;
     const newVal = !syncInfo.settings.autoSync;
     const updated = await updateCloudSyncSettings({ autoSync: newVal });
-    await setupDriveSyncAlarm(updated.syncIntervalMinutes);
+    await ensureDriveSyncAlarm({
+      force: true,
+      intervalMinutes: updated.syncIntervalMinutes,
+    });
     showToast(`Auto-sync ${newVal ? 'enabled' : 'disabled'}`);
   };
 
   const handleSelectInterval = async (minutes: number) => {
-    const updated = await updateCloudSyncSettings({ syncIntervalMinutes: minutes });
-    await setupDriveSyncAlarm(minutes);
+    await updateCloudSyncSettings({ syncIntervalMinutes: minutes });
+    await ensureDriveSyncAlarm({ force: true, intervalMinutes: minutes });
     showToast(`Sync frequency set to ${minutes}m`);
   };
 

@@ -17,6 +17,7 @@ import {
   getGoogleProfile,
   getCloudSyncSettings,
   syncNow,
+  requestSoonSync,
 } from '@/services/driveSync';
 import { getNextSpaceOrder } from './spaceActions';
 import {
@@ -344,6 +345,7 @@ export async function importSpacesFromFile(
           }
         );
 
+        await requestSoonSync();
         return {
           success: true,
           spacesCount: 1,
@@ -502,6 +504,7 @@ export async function importSpacesFromFile(
         }
       );
 
+      await requestSoonSync();
       return {
         success: true,
         spacesCount: spacesToImport.length,

@@ -162,7 +162,7 @@ export const TasksView: React.FC = () => {
   // Delete task
   const handleDeleteTask = async (id: string) => {
     if (!activeSpace?.isUnsaved && targetSpaceId !== UNSAVED_SPACE_ID) {
-      recordTombstone(id, 'tasks').catch(() => {});
+      await recordTombstone(id, 'tasks').catch(() => {});
     }
     await db.tasks.delete(id);
   };
@@ -173,7 +173,7 @@ export const TasksView: React.FC = () => {
     const completedTasks = allTasks.filter((t) => t.completed);
     if (completedTasks.length > 0) {
       if (!activeSpace?.isUnsaved && targetSpaceId !== UNSAVED_SPACE_ID) {
-        recordTombstones(
+        await recordTombstones(
           completedTasks.map((t) => ({ id: t.id, table: 'tasks' as const }))
         ).catch(() => {});
       }

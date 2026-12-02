@@ -1,6 +1,6 @@
 import { db } from '@/db';
 import { type Space } from '@/db/schema';
-import { recordTombstones } from '@/services/driveSync';
+import { recordTombstones, requestSoonSync } from '@/services/driveSync';
 
 /**
  * Computes the next sequential order index for a newly created or saved space.
@@ -135,6 +135,7 @@ export async function duplicateSpace(space: Space): Promise<string> {
     }
   );
 
+  await requestSoonSync();
   return newSpaceId;
 }
 
@@ -183,6 +184,7 @@ export async function deleteSpacePermanently(spaceId: string): Promise<void> {
       await db.spaces.delete(spaceId);
     }
   );
+  await requestSoonSync();
 }
 
 export async function archiveSpace(spaceId: string): Promise<void> {

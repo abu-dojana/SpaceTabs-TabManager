@@ -2,6 +2,7 @@ import React from 'react';
 import { db } from '@/db';
 import { useUIStore } from '@/store/uiStore';
 import { switchWindowToSpace, getNextSpaceOrder, importSpacesFromFile } from '@/services/tabManager';
+import { requestSoonSync } from '@/services/driveSync';
 import { getHostWindowId } from '@/utils/chromeWindow';
 import { X, FolderPlus, Upload } from 'lucide-react';
 
@@ -55,6 +56,7 @@ export const CreateSpaceModal: React.FC = () => {
       order: nextOrder,
       isArchived: false,
     });
+    await requestSoonSync();
 
     setName('');
     setCreateSpaceOpen(false);

@@ -19,6 +19,7 @@ import {
   type ExportFormat,
 } from '@/services/tabManager';
 import { decodeRealUrl } from '@/utils/urlFilter';
+import { requestSoonSync } from '@/services/driveSync';
 import { useUserSettings } from '@/hooks/useUserSettings';
 import { useAutoFocusSelect } from '@/hooks/useAutoFocusSelect';
 import { useClickOutside } from '@/hooks/useClickOutside';
@@ -170,6 +171,7 @@ export const TabsView: React.FC = () => {
       isArchived: false,
     });
     await moveTabsToSpace(tabIds, newSpaceId);
+    await requestSoonSync();
     setIsCreatingNewSpaceForTabs(false);
     setNewSpaceNameInput('');
     setMoveDropdownTabId(null);

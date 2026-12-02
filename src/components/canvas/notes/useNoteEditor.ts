@@ -297,7 +297,7 @@ export function useNoteEditor({
     if (targetSpaceId !== UNSAVED_SPACE_ID) {
       const space = await db.spaces.get(targetSpaceId).catch(() => undefined);
       if (!space?.isUnsaved) {
-        recordTombstone(id, 'notes').catch(() => {});
+        await recordTombstone(id, 'notes').catch(() => {});
       }
     }
     await db.notes.delete(id);

@@ -1,30 +1,51 @@
 import { type GoogleUserProfile, STORAGE_KEY_TOKEN } from './types';
 import {
+  clearSyncAccountMeta,
   getCloudSyncSettings,
+  getGoogleProfile,
   setGoogleProfile,
   updateCloudSyncSettings,
-  updateSyncMeta,
 } from './storage';
-import { setSyncStatus, resetSyncStatus } from './status';
-import { DRIVE_SYNC_ALARM, setupDriveSyncAlarm } from './alarm';
+import { setSyncStatus } from './status';
+import {
+  DRIVE_SYNC_ALARM,
+  DRIVE_SYNC_SOON_ALARM,
+  ensureDriveSyncAlarm,
+} from './alarm';
+import { AuthExpiredError, fetchWithTimeout, withTimeout } from './http';
 import { syncNow } from './sync';
 
 export const WEB_OAUTH_CLIENT_ID =
   '406048483721-mpfdo15c5v7ras28kovgurkcoiqbq1l4.apps.googleusercontent.com';
+
+const NATIVE_NON_INTERACTIVE_TIMEOUT_MS = 10_000;
+const NATIVE_INTERACTIVE_TIMEOUT_MS = 60_000;
+const WEB_NON_INTERACTIVE_TIMEOUT_MS = 20_000;
+const WEB_INTERACTIVE_TIMEOUT_MS = 120_000;
 
 interface CachedOAuthToken {
   token: string;
   expiresAt: number;
 }
 
+type ExtendedWebAuthFlowOptions = chrome.identity.WebAuthFlowOptions & {
+  abortOnLoadForNonInteractive?: boolean;
+  timeoutMsForNonInteractive?: number;
+};
+
+const INTERACTION_ERROR_CODES = new Set([
+  'interaction_required',
+  'login_required',
+  'consent_required',
+  'account_selection_required',
+  'access_denied',
+]);
+
 async function getCachedWebAuthToken(): Promise<string | null> {
   try {
     const stored = await chrome.storage.local.get(STORAGE_KEY_TOKEN);
     const raw = stored?.[STORAGE_KEY_TOKEN];
     if (!raw) return null;
-    if (typeof raw === 'string') {
-      return raw;
-    }
     if (
       typeof raw === 'object' &&
       typeof (raw as CachedOAuthToken).token === 'string' &&
@@ -33,8 +54,8 @@ async function getCachedWebAuthToken(): Promise<string | null> {
       if ((raw as CachedOAuthToken).expiresAt > Date.now()) {
         return (raw as CachedOAuthToken).token;
       }
-      await chrome.storage.local.remove([STORAGE_KEY_TOKEN]);
     }
+    await chrome.storage.local.remove([STORAGE_KEY_TOKEN]);
   } catch {}
   return null;
 }
@@ -44,11 +65,7 @@ export async function invalidateAuthToken(token?: string): Promise<void> {
     const stored = await chrome.storage.local.get(STORAGE_KEY_TOKEN);
     const raw = stored?.[STORAGE_KEY_TOKEN];
     const storedToken =
-      typeof raw === 'string'
-        ? raw
-        : typeof raw === 'object' && raw !== null
-        ? (raw as CachedOAuthToken).token
-        : undefined;
+      typeof raw === 'object' && raw !== null ? (raw as CachedOAuthToken).token : undefined;
     const tokenToRemove = token || storedToken;
     if (tokenToRemove && chrome?.identity?.removeCachedAuthToken) {
       await new Promise<void>((resolve) => {
@@ -65,7 +82,7 @@ export async function invalidateAuthToken(token?: string): Promise<void> {
 
 /**
  * Detects whether the current environment is strictly official Google Chrome (which supports native GAIA getAuthToken)
- * or an alternative/privacy Chromium browser (Brave, Vivaldi, Helium, Edge, Opera, Arc) which does not.
+ * or an alternative/privacy Chromium browser (Brave, Vivaldi, Helium, Edge, Opera, Arc) which uses WebAuthFlow.
  */
 async function isOfficialGoogleChrome(): Promise<boolean> {
   try {
@@ -78,7 +95,7 @@ async function isOfficialGoogleChrome(): Promise<boolean> {
 
     if (
       (typeof window !== 'undefined' && (window as any).vivaldi) ||
-      navigator.userAgent.includes('Vivaldi')
+      navigator.userAgent?.includes('Vivaldi')
     ) {
       return false;
     }
@@ -94,16 +111,72 @@ async function isOfficialGoogleChrome(): Promise<boolean> {
 
     const brands = (navigator as any)?.userAgentData?.brands;
     if (Array.isArray(brands)) {
-      const isBrandChrome = brands.some((b: any) => b.brand === 'Google Chrome');
-      if (!isBrandChrome) return false;
-    } else {
-      if (navigator.vendor !== 'Google Inc.') return false;
+      return brands.some((b: any) => b.brand === 'Google Chrome');
     }
 
-    return true;
+    if ('vendor' in navigator && navigator.vendor) {
+      return navigator.vendor === 'Google Inc.';
+    }
+    return ua.includes('Chrome/');
   } catch {
     return false;
   }
+}
+
+async function requestNativeChromeToken(interactive: boolean): Promise<string> {
+  const nativeTokenPromise = new Promise<string>((resolve, reject) => {
+    chrome.identity.getAuthToken({ interactive }, (res) => {
+      const token = typeof res === 'string' ? res : (res as any)?.token;
+      if (chrome.runtime.lastError || !token) {
+        return reject(
+          new Error(chrome.runtime.lastError?.message || 'No token returned from getAuthToken')
+        );
+      }
+      resolve(token);
+    });
+  });
+
+  return withTimeout(
+    nativeTokenPromise,
+    interactive ? NATIVE_INTERACTIVE_TIMEOUT_MS : NATIVE_NON_INTERACTIVE_TIMEOUT_MS,
+    'Chrome identity getAuthToken'
+  );
+}
+
+function isUnpackedClientIdMismatch(message: string): boolean {
+  return /bad client id|invalid.*client|client_id|custom.*scheme/i.test(message);
+}
+
+function isInteractionRequiredMessage(message: string): boolean {
+  return /not granted|revoked|interaction required|sign[- ]?in|authorization page could not be loaded|user did not approve/i.test(
+    message
+  );
+}
+
+/**
+ * Builds the OAuth2 implicit URL. Non-interactive background renewals include
+ * `prompt=none` and `login_hint` so Brave / Edge / Vivaldi / Arc can refresh silently.
+ */
+export function buildWebOAuthUrl(
+  clientId: string,
+  redirectUri: string,
+  interactive: boolean,
+  loginHintEmail?: string
+): string {
+  const scopes = encodeURIComponent(
+    'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email'
+  );
+  let authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
+    clientId
+  )}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${scopes}`;
+
+  if (!interactive) {
+    authUrl += '&prompt=none';
+    if (loginHintEmail && loginHintEmail.includes('@')) {
+      authUrl += `&login_hint=${encodeURIComponent(loginHintEmail.trim())}`;
+    }
+  }
+  return authUrl;
 }
 
 /**
@@ -111,44 +184,55 @@ async function isOfficialGoogleChrome(): Promise<boolean> {
  */
 export async function getAuthToken(interactive = true): Promise<string> {
   const settings = await getCloudSyncSettings();
+  const customClientId = settings.customClientId?.trim();
 
-  if (settings.customClientId && settings.customClientId.trim().length > 0) {
-    const cached = await getCachedWebAuthToken();
-    if (cached) return cached;
-    return launchCustomOAuthFlow(settings.customClientId.trim(), interactive);
+  if (customClientId) {
+    return getWebFlowTokenWithSilentFirst(customClientId, interactive);
   }
 
   const isChrome = await isOfficialGoogleChrome();
-  if (isChrome && chrome?.identity?.getAuthToken) {
+  if (isChrome && typeof chrome?.identity?.getAuthToken === 'function') {
     try {
-      const nativeTokenPromise = new Promise<string>((resolve, reject) => {
-        chrome.identity.getAuthToken({ interactive }, (res) => {
-          if (chrome.runtime.lastError || !res) {
-            return reject(
-              new Error(chrome.runtime.lastError?.message || 'No token returned from getAuthToken')
-            );
-          }
-          resolve(res);
-        });
-      });
-
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error('Native getAuthToken timeout')), 1500);
-      });
-
-      return await Promise.race([nativeTokenPromise, timeoutPromise]);
+      if (interactive) {
+        try {
+          return await requestNativeChromeToken(false);
+        } catch {
+          return await requestNativeChromeToken(true);
+        }
+      }
+      return await requestNativeChromeToken(false);
     } catch (err: any) {
-      console.warn(
-        '[SpaceTabs] Native getAuthToken unavailable, timed out, or failed. Falling back to Web OAuth flow:',
-        err?.message
-      );
+      const msg = String(err?.message || '');
+      // Only fall back to WEB_OAUTH_CLIENT_ID on unpacked extension builds whose ID
+      // does not match the Chrome Web Store manifest oauth2 client_id.
+      if (!isUnpackedClientIdMismatch(msg)) {
+        if (!interactive && isInteractionRequiredMessage(msg)) {
+          throw new AuthExpiredError();
+        }
+        throw err;
+      }
     }
   }
 
+  return getWebFlowTokenWithSilentFirst(WEB_OAUTH_CLIENT_ID, interactive);
+}
+
+async function getWebFlowTokenWithSilentFirst(
+  clientId: string,
+  interactive: boolean
+): Promise<string> {
   const cached = await getCachedWebAuthToken();
   if (cached) return cached;
 
-  return launchCustomOAuthFlow(WEB_OAUTH_CLIENT_ID, interactive);
+  if (interactive) {
+    try {
+      return await launchCustomOAuthFlow(clientId, false);
+    } catch {
+      return launchCustomOAuthFlow(clientId, true);
+    }
+  }
+
+  return launchCustomOAuthFlow(clientId, false);
 }
 
 /**
@@ -173,32 +257,53 @@ export async function runWithAuthRetry<T>(
 }
 
 /**
- * WebAuthFlow for custom client IDs in unpacked extensions
+ * WebAuthFlow for Brave / Edge / Vivaldi / Opera / Arc and custom client IDs.
  */
 async function launchCustomOAuthFlow(clientId: string, interactive: boolean): Promise<string> {
   const redirectUri = chrome.identity.getRedirectURL();
-  const scopes = encodeURIComponent(
-    'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email'
-  );
-  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
-    clientId
-  )}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${scopes}`;
+  const profile = interactive ? null : await getGoogleProfile();
+  const authUrl = buildWebOAuthUrl(clientId, redirectUri, interactive, profile?.email);
 
-  return new Promise((resolve, reject) => {
-    chrome.identity.launchWebAuthFlow({ url: authUrl, interactive }, (redirectUrl) => {
+  const flowOptions: ExtendedWebAuthFlowOptions = interactive
+    ? { url: authUrl, interactive: true }
+    : {
+        url: authUrl,
+        interactive: false,
+        abortOnLoadForNonInteractive: false,
+        timeoutMsForNonInteractive: 15_000,
+      };
+
+  const flowPromise = new Promise<string>((resolve, reject) => {
+    chrome.identity.launchWebAuthFlow(flowOptions, (redirectUrl) => {
       if (chrome.runtime.lastError) {
-        return reject(new Error(chrome.runtime.lastError.message || 'OAuth WebFlow error'));
+        const msg = chrome.runtime.lastError.message || 'OAuth WebFlow error';
+        if (!interactive && isInteractionRequiredMessage(msg)) {
+          return reject(new AuthExpiredError());
+        }
+        return reject(new Error(msg));
       }
       if (!redirectUrl) {
-        return reject(new Error('OAuth flow was cancelled or returned empty URL'));
+        return reject(
+          !interactive
+            ? new AuthExpiredError()
+            : new Error('OAuth flow was cancelled or returned empty URL')
+        );
       }
       try {
         const url = new URL(redirectUrl);
-        const hash = url.hash.substring(1);
-        const params = new URLSearchParams(hash);
-        const token = params.get('access_token');
-        const expiresInRaw = Number(params.get('expires_in') || '3600');
-        const expiresInSec = Number.isFinite(expiresInRaw) && expiresInRaw > 0 ? expiresInRaw : 3600;
+        const hashParams = new URLSearchParams(url.hash.startsWith('#') ? url.hash.slice(1) : url.hash);
+        const oauthError = hashParams.get('error') || url.searchParams.get('error');
+        if (oauthError) {
+          if (!interactive && INTERACTION_ERROR_CODES.has(oauthError)) {
+            return reject(new AuthExpiredError());
+          }
+          return reject(new Error(`Google OAuth error: ${oauthError}`));
+        }
+
+        const token = hashParams.get('access_token');
+        const expiresInRaw = Number(hashParams.get('expires_in') || '3600');
+        const expiresInSec =
+          Number.isFinite(expiresInRaw) && expiresInRaw > 0 ? expiresInRaw : 3600;
         if (token) {
           const cachedPayload: CachedOAuthToken = {
             token,
@@ -209,23 +314,40 @@ async function launchCustomOAuthFlow(clientId: string, interactive: boolean): Pr
             .catch(() => {})
             .finally(() => resolve(token));
         } else {
-          reject(new Error('No access_token found in OAuth redirect callback'));
+          reject(
+            !interactive
+              ? new AuthExpiredError()
+              : new Error('No access_token found in OAuth redirect callback')
+          );
         }
       } catch (err: any) {
         reject(new Error(`Failed to parse OAuth redirect URL: ${err.message}`));
       }
     });
   });
+
+  try {
+    return await withTimeout(
+      flowPromise,
+      interactive ? WEB_INTERACTIVE_TIMEOUT_MS : WEB_NON_INTERACTIVE_TIMEOUT_MS,
+      'Google OAuth flow'
+    );
+  } catch (err: any) {
+    if (!interactive && !(err instanceof AuthExpiredError) && /timed out/i.test(err?.message || '')) {
+      throw new AuthExpiredError();
+    }
+    throw err;
+  }
 }
 
 /**
- * Signs in with Google account and stores profile
+ * Signs in with Google account, stores profile, configures periodic sync, and performs initial sync.
  */
 export async function signInWithGoogle(
   interactive = true
 ): Promise<{ success: boolean; profile?: GoogleUserProfile; error?: string }> {
   try {
-    setSyncStatus('syncing');
+    await setSyncStatus('syncing');
     const token = await getAuthToken(interactive);
 
     let profile: GoogleUserProfile = {
@@ -236,9 +358,11 @@ export async function signInWithGoogle(
     };
 
     try {
-      const response = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetchWithTimeout(
+        'https://www.googleapis.com/oauth2/v2/userinfo',
+        { headers: { Authorization: `Bearer ${token}` } },
+        15_000
+      );
       if (response.ok) {
         const data = await response.json();
         profile = {
@@ -255,40 +379,34 @@ export async function signInWithGoogle(
 
     await setGoogleProfile(profile);
     const updatedSettings = await updateCloudSyncSettings({ enabled: true });
-    const existingTokenEntry = await chrome.storage.local.get(STORAGE_KEY_TOKEN);
-    const rawEntry = existingTokenEntry?.[STORAGE_KEY_TOKEN];
-    if (!rawEntry || typeof rawEntry !== 'object' || (rawEntry as CachedOAuthToken).token !== token) {
-      const fallbackCache: CachedOAuthToken = {
-        token,
-        expiresAt: Date.now() + 55 * 60 * 1000,
-      };
-      await chrome.storage.local.set({ [STORAGE_KEY_TOKEN]: fallbackCache });
-    }
-    await setupDriveSyncAlarm(updatedSettings.syncIntervalMinutes);
-    setSyncStatus('synced');
+    await ensureDriveSyncAlarm({
+      force: true,
+      intervalMinutes: updatedSettings.syncIntervalMinutes,
+    });
 
-    syncNow().catch((e) => console.warn('Initial Drive sync error:', e));
+    await syncNow({ interactive: false, trigger: 'signin' }).catch((e) =>
+      console.warn('Initial Drive sync error:', e)
+    );
 
     return { success: true, profile };
   } catch (err: any) {
     const errorMsg = err?.message || 'Google sign-in failed';
-    setSyncStatus('error', errorMsg);
+    await setSyncStatus('error', errorMsg);
     return { success: false, error: errorMsg };
   }
 }
 
 /**
- * Signs out and disconnects Google Drive sync
+ * Signs out and disconnects Google Drive sync, clearing all account-bound metadata.
  */
 export async function signOutGoogle(): Promise<void> {
   await invalidateAuthToken();
-
   await setGoogleProfile(null);
   await updateCloudSyncSettings({ enabled: false });
-  await updateSyncMeta({ lastError: null });
-  await chrome.storage.local.remove(['spacetabs_mock_drive_data']);
+  await clearSyncAccountMeta();
+
   if (chrome?.alarms) {
     await chrome.alarms.clear(DRIVE_SYNC_ALARM).catch(() => {});
+    await chrome.alarms.clear(DRIVE_SYNC_SOON_ALARM).catch(() => {});
   }
-  resetSyncStatus();
 }

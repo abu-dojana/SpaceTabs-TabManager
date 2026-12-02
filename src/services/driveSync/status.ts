@@ -1,61 +1,58 @@
-import { db } from '@/db';
-import { UNSAVED_SPACE_ID } from '@/db/schema';
 import {
   type DriveSyncInfo,
+  type GoogleUserProfile,
+  type SyncMeta,
   type SyncStatus,
   STORAGE_KEY_PROFILE,
   STORAGE_KEY_SETTINGS,
   STORAGE_KEY_META,
 } from './types';
-import { getGoogleProfile, getCloudSyncSettings, getSyncMeta } from './storage';
+import { getGoogleProfile, getCloudSyncSettings, getSyncMeta, updateSyncMeta } from './storage';
 
 type StatusCallback = (info: DriveSyncInfo) => void;
 const statusListeners = new Set<StatusCallback>();
 
-let currentStatus: SyncStatus = 'idle';
-let currentError: string | null = null;
+/**
+ * Exceeds SYNC_OPERATION_TIMEOUT_MS (90s) so if a Service Worker was ever terminated
+ * mid-sync by Chromium, the UI automatically recovers instead of staying stuck on 'syncing'.
+ */
+const SYNCING_STALE_MS = 2 * 60 * 1000;
+
+export function deriveSyncStatus(
+  profile: GoogleUserProfile | null,
+  meta: SyncMeta,
+  isOnline: boolean = typeof navigator === 'undefined' ? true : navigator.onLine !== false
+): SyncStatus {
+  if (!profile) return 'idle';
+  if (
+    meta.syncState === 'syncing' &&
+    typeof meta.syncStartedAt === 'number' &&
+    Date.now() - meta.syncStartedAt < SYNCING_STALE_MS
+  ) {
+    return 'syncing';
+  }
+  if (meta.lastError) return 'error';
+  if (!isOnline || meta.syncState === 'offline') return 'offline';
+  if (meta.lastSyncTime || meta.lastCheckedAt) return 'synced';
+  return 'idle';
+}
 
 /**
- * Returns complete live status info for UI rendering
+ * Returns complete live status info for UI rendering across all extension contexts.
  */
 export async function getDriveSyncInfo(): Promise<DriveSyncInfo> {
-  const profile = await getGoogleProfile();
-  const settings = await getCloudSyncSettings();
-  const meta = await getSyncMeta();
-
-  let itemStats: DriveSyncInfo['itemStats'] = undefined;
-  try {
-    const allSpaces = await db.spaces.toArray();
-    const localOnlyIds = new Set<string>([
-      UNSAVED_SPACE_ID,
-      ...allSpaces.filter((s) => !!s.isUnsaved).map((s) => s.id),
-    ]);
-    const savedSpacesCount = allSpaces.filter((s) => !s.isUnsaved).length;
-    const [allTabs, allNotes, allTasks, allSections, allResources] = await Promise.all([
-      db.tabs.toArray(),
-      db.notes.toArray(),
-      db.tasks.toArray(),
-      db.resourceSections.toArray(),
-      db.resourceItems.toArray(),
-    ]);
-    const syncableSectionIds = new Set(
-      allSections.filter((s) => !localOnlyIds.has(s.spaceId)).map((s) => s.id)
-    );
-    itemStats = {
-      spaces: savedSpacesCount,
-      tabs: allTabs.filter((t) => !localOnlyIds.has(t.spaceId)).length,
-      notes: allNotes.filter((n) => !localOnlyIds.has(n.spaceId)).length,
-      tasks: allTasks.filter((t) => !localOnlyIds.has(t.spaceId)).length,
-      resources: allResources.filter((r) => syncableSectionIds.has(r.sectionId)).length,
-    };
-  } catch {
-    // DB might be temporarily closed
-  }
+  const [profile, settings, meta] = await Promise.all([
+    getGoogleProfile(),
+    getCloudSyncSettings(),
+    getSyncMeta(),
+  ]);
 
   return {
-    status: profile ? currentStatus : 'idle',
+    status: deriveSyncStatus(profile, meta),
     lastSyncTime: meta.lastSyncTime,
-    lastSyncError: currentError || meta.lastError || null,
+    lastCheckedAt: meta.lastCheckedAt ?? null,
+    lastSyncError: meta.lastError || null,
+    authExpired: Boolean(meta.authExpired),
     folderId: meta.folderId,
     fileId: meta.fileId,
     folderUrl:
@@ -63,7 +60,6 @@ export async function getDriveSyncInfo(): Promise<DriveSyncInfo> {
       (meta.folderId ? `https://drive.google.com/drive/folders/${meta.folderId}` : undefined),
     profile,
     settings,
-    itemStats,
   };
 }
 
@@ -85,27 +81,56 @@ export function subscribeSyncStatus(cb: StatusCallback): () => void {
     }
   };
 
+  const handleConnectivityChange = () => {
+    getDriveSyncInfo().then(cb);
+  };
+
   chrome.storage?.onChanged?.addListener(handleStorageChange);
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', handleConnectivityChange);
+    window.addEventListener('offline', handleConnectivityChange);
+  }
 
   return () => {
     statusListeners.delete(cb);
     chrome.storage?.onChanged?.removeListener(handleStorageChange);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', handleConnectivityChange);
+      window.removeEventListener('offline', handleConnectivityChange);
+    }
   };
 }
 
-export function setSyncStatus(status: SyncStatus, error: string | null = null): void {
-  currentStatus = status;
-  currentError = error;
-  notifyStatusChange();
+export async function setSyncStatus(
+  status: SyncStatus,
+  error: string | null = null,
+  extra?: Partial<SyncMeta>
+): Promise<void> {
+  const patch: Partial<SyncMeta> = {
+    syncState: status,
+    syncStartedAt: status === 'syncing' ? Date.now() : undefined,
+    ...extra,
+  };
+  if (status === 'error') {
+    patch.lastError = error || 'Sync failed';
+  } else if (status === 'synced' || status === 'idle') {
+    patch.lastError = null;
+    patch.authExpired = false;
+  }
+  await updateSyncMeta(patch);
 }
 
-export function resetSyncStatus(): void {
-  currentStatus = 'idle';
-  currentError = null;
-  notifyStatusChange();
+export async function resetSyncStatus(): Promise<void> {
+  await updateSyncMeta({
+    syncState: 'idle',
+    syncStartedAt: undefined,
+    lastError: null,
+    authExpired: false,
+  });
 }
 
 export async function notifyStatusChange(): Promise<void> {
+  if (statusListeners.size === 0) return;
   const info = await getDriveSyncInfo();
   for (const listener of statusListeners) {
     try {

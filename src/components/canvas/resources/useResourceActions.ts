@@ -179,7 +179,7 @@ export function useResourceActions({
     if (targetSpaceId !== UNSAVED_SPACE_ID) {
       const space = await db.spaces.get(targetSpaceId).catch(() => undefined);
       if (!space?.isUnsaved) {
-        recordTombstones([
+        await recordTombstones([
           { id: sectionId, table: 'resource_sections' as const },
           ...itemsToDelete.map((it) => ({ id: it.id, table: 'resource_items' as const })),
         ]).catch(() => {});
@@ -222,7 +222,7 @@ export function useResourceActions({
     if (targetSpaceId !== UNSAVED_SPACE_ID) {
       const space = await db.spaces.get(targetSpaceId).catch(() => undefined);
       if (!space?.isUnsaved) {
-        recordTombstone(itemId, 'resource_items').catch(() => {});
+        await recordTombstone(itemId, 'resource_items').catch(() => {});
       }
     }
     await db.resourceItems.delete(itemId);
