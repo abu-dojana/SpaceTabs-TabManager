@@ -7,10 +7,14 @@ import {
   Sparkles,
   Scale,
   ExternalLink,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { getAppVersion } from '@/utils/appVersion';
 import { CHANGELOG_RELEASES } from '../data/changelog';
 import { ProductHuntBadge } from '../ui/ProductHuntBadge';
+
+const INITIAL_VISIBLE_RELEASES = 3;
 
 interface AboutTabProps {
   isLight: boolean;
@@ -25,6 +29,11 @@ export const AboutTab: React.FC<AboutTabProps> = ({
   onNavigateContact,
   scrollTarget,
 }) => {
+  const [isChangelogExpanded, setIsChangelogExpanded] = React.useState(false);
+  const visibleReleases = isChangelogExpanded
+    ? CHANGELOG_RELEASES
+    : CHANGELOG_RELEASES.slice(0, INITIAL_VISIBLE_RELEASES);
+  const hiddenReleasesCount = Math.max(0, CHANGELOG_RELEASES.length - INITIAL_VISIBLE_RELEASES);
   React.useEffect(() => {
     if (scrollTarget === 'whats-new') {
       const timer = setTimeout(() => {
@@ -214,7 +223,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
           </span>
         </div>
 
-        {CHANGELOG_RELEASES.map((release, idx) => (
+        {visibleReleases.map((release, idx) => (
           <div
             key={release.version}
             className={
@@ -262,6 +271,35 @@ export const AboutTab: React.FC<AboutTabProps> = ({
             </ul>
           </div>
         ))}
+
+        {hiddenReleasesCount > 0 && (
+          <div className="pt-3 border-t border-slate-500/15 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setIsChangelogExpanded((prev) => !prev)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer ${
+                isLight
+                  ? 'bg-white hover:bg-slate-100 text-blue-600 border-slate-200 shadow-sm'
+                  : 'bg-slate-900 hover:bg-slate-800 text-blue-400 hover:text-blue-300 border-slate-800'
+              }`}
+            >
+              {isChangelogExpanded ? (
+                <>
+                  <span>Show less</span>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </>
+              ) : (
+                <>
+                  <span>See more...</span>
+                  <span className="text-[11px] opacity-70 font-normal">
+                    ({hiddenReleasesCount} earlier)
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

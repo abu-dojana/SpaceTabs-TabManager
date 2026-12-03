@@ -12,6 +12,28 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: '1.6.3',
+    title:
+      'Version 1.6.3 — Loading-Tab "Close from Strip" Protection & Expandable What\'s New',
+    items: [
+      {
+        lead: 'Loading-Tab "Close from Tab Strip" Fix:',
+        description:
+          'Fixed a cross-context race condition where clicking "Close from tab strip (keep saved in space)", batch "Close Strip", or "Close all from tab strip" before a tab finished loading or redirecting could delete saved tabs from your Space.',
+      },
+      {
+        lead: 'Uncommitted Loading URL Guard & Tab-Spawn Serialization:',
+        description:
+          'Protected saved tab URLs and titles from being overwritten by temporary blank loading states (about:blank / New Tab) before navigation commits, and serialized multi-tab "Open Here" spawning with background window sync.',
+      },
+      {
+        lead: 'Compact Expandable "What\'s New" History:',
+        description:
+          'Streamlined Settings → About → What\'s New to display the latest 3 releases upfront with a "See more..." button to expand earlier version history on demand.',
+      },
+    ],
+  },
+  {
     version: '1.6.2',
     title:
       'Version 1.6.2 — Space Indigo Milky Way 🌌, Sakura Blossom & Afterglow 🌸, & Tab Domain Labels',
