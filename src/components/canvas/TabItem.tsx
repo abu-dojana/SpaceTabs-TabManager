@@ -1,6 +1,7 @@
 import React from 'react';
 import { type Tab, type Space, type TabGroup } from '@/db/schema';
 import { useFixedPopover } from '@/hooks/useFixedPopover';
+import { formatTabDomain } from '@/utils/urlFilter';
 import {
   GripVertical,
   Crosshair,
@@ -22,6 +23,7 @@ interface TabItemProps {
   isDragging: boolean;
   isOpenInThisWindow: boolean;
   isOpenInOtherWindow: boolean;
+  showDomain?: boolean;
   copiedId: string | null;
   spaces?: Space[];
   tabGroups?: TabGroup[];
@@ -60,6 +62,7 @@ export const TabItem: React.FC<TabItemProps> = ({
   isDragging,
   isOpenInThisWindow,
   isOpenInOtherWindow,
+  showDomain = true,
   copiedId,
   spaces,
   tabGroups,
@@ -94,6 +97,7 @@ export const TabItem: React.FC<TabItemProps> = ({
     align: 'right',
     offset: 6,
   });
+  const domainLabel = React.useMemo(() => formatTabDomain(tab.url), [tab.url]);
 
   return (
     <div
@@ -168,12 +172,23 @@ export const TabItem: React.FC<TabItemProps> = ({
         )}
       </div>
 
-      {/* Right Actions (shown on hover or active dropdown) */}
-      <div
-        className={`flex items-center gap-1 transition-opacity ${
-          isDropdownOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-        }`}
-      >
+      {/* Right: Domain Label at rest + Action Buttons on hover (stacked in 1x1 grid for zero shift) */}
+      <div className="grid items-center justify-items-end flex-shrink-0">
+        {showDomain && domainLabel && (
+          <span
+            className={`col-start-1 row-start-1 font-mono text-[11px] text-slate-500 max-w-[165px] truncate select-none pointer-events-none pr-0.5 transition-opacity ${
+              isDropdownOpen ? 'opacity-0' : 'opacity-100 group-hover:opacity-0'
+            }`}
+          >
+            {domainLabel}
+          </span>
+        )}
+
+        <div
+          className={`col-start-1 row-start-1 flex items-center gap-1 transition-opacity ${
+            isDropdownOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+        >
         {/* Locate Tab Button */}
         <button
           onClick={onLocateOrOpen}
@@ -372,6 +387,7 @@ export const TabItem: React.FC<TabItemProps> = ({
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>
+        </div>
       </div>
     </div>
   );

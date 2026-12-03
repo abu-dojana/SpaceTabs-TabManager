@@ -19,7 +19,12 @@ import {
   isTransitioning,
   migrateLegacyUnsavedTabs,
 } from '@/services/tabManager';
-import { hexToRgba, adjustBrightness, getContrastTextColor } from '@/utils/color';
+import {
+  hexToRgba,
+  adjustBrightness,
+  getContrastTextColor,
+  getReadableAccentOnLight,
+} from '@/utils/color';
 import { getHostWindowId } from '@/utils/chromeWindow';
 import { getAppVersion } from '@/utils/appVersion';
 import { useHydrateUiFromSettings } from '@/hooks/useHydrateUiFromSettings';
@@ -153,10 +158,12 @@ export default function App() {
   const dynamicStyles = React.useMemo(() => {
     const validAccent = accentColor || '#2563eb';
     const accentFg = getContrastTextColor(validAccent);
+    const accentOnLight = getReadableAccentOnLight(validAccent);
     const encodedStroke = encodeURIComponent(accentFg);
     return {
       '--accent-color': validAccent,
       '--accent-fg': accentFg,
+      '--accent-on-light': accentOnLight,
       '--accent-hover': adjustBrightness(validAccent, accentFg === '#18130d' ? -8 : -12),
       '--accent-light': hexToRgba(validAccent, 0.14),
       '--accent-border': hexToRgba(validAccent, 0.36),

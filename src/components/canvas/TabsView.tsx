@@ -101,8 +101,9 @@ export const TabsView: React.FC = () => {
   const tabsMenuRef = React.useRef<HTMLDivElement>(null!);
   const importSpaceInputRef = React.useRef<HTMLInputElement>(null!);
 
-  const { showTabFavicons, groupedTabsOnTop } = useUserSettings();
+  const { showTabFavicons, showTabDomain, groupedTabsOnTop } = useUserSettings();
   const isGroupedOnTop = groupedTabsOnTop !== false;
+  const isDomainVisible = showTabDomain !== false;
   const renderFavicon = React.useCallback(
     (url: string, fav?: string) => renderTabFavicon(showTabFavicons, url, fav),
     [showTabFavicons]
@@ -249,6 +250,7 @@ export const TabsView: React.FC = () => {
         resolvedChromeTabId={live.resolvedChromeTabId}
         isOpenInThisWindow={live.isOpenInThisWindow}
         isOpenInOtherWindow={live.isOpenInOtherWindow}
+        showDomain={isDomainVisible}
         renderFavicon={renderFavicon}
         onToggleSelect={() => toggleSelectTab(tab.id)}
         onCopyUrl={() => handleCopyUrl(tab.id, tab.url)}

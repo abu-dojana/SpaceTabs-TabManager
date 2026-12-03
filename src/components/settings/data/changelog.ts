@@ -12,6 +12,33 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: '1.6.2',
+    title:
+      'Version 1.6.2 — Space Indigo Milky Way 🌌, Sakura Blossom & Afterglow 🌸, & Tab Domain Labels',
+    items: [
+      {
+        lead: 'Per-Tab Domain Labels:',
+        description:
+          'Added crisp right-aligned website domain labels (e.g., arxiv.org, drive.google.com) on every tab row across flat and grouped views, seamlessly swapping to quick-action buttons on hover with a toggle in Visual Preferences.',
+      },
+      {
+        lead: 'Space Indigo — Deep Space Starfield & Diagonal Milky Way:',
+        description:
+          'Upgraded Space Indigo into a true deep-space workspace (#04060E) with non-repeating multi-magnitude stars shining across the Canvas, Sidebar, and Header, plus a diagonal Milky Way galactic core glowing behind crisp #0D1226 cards.',
+      },
+      {
+        lead: 'Sakura Blossom & Sakura Afterglow:',
+        description:
+          'Crafted an authentic Japanese Spring Sakura Blossom light palette—pairing warm Sakura Porcelain (#FCF3F6) with Sunlit Champagne-Sand (#F6EAE7), Whisper Wisteria, and Matcha-Jade accents across both the Dashboard and Settings Modal—alongside the Sakura Afterglow dark twilight-plum palette.',
+      },
+      {
+        lead: 'Distinct Atmospheric Worlds & Streamlined Palette Lineup:',
+        description:
+          'Added unobstructed viewport-aware scenic layers for Forest Dark (starry night sky, pine ridges & glowing fireflies), Purple Space (ultraviolet aurora & ringed Saturn planet), Deep Slate (moonlit coordinate dot-grid), Cool Zinc, Soft Sky, Fresh Mint, and Purple Serenity (even with the Right Floating Panel open), retired Warm Paper & Warm Espresso, and kept Obsidian Charcoal, Midnight OLED, and Pure Snow untouched.',
+      },
+    ],
+  },
+  {
     version: '1.6.1',
     title:
       'Version 1.6.1 — Reliable Google Drive Background Sync, Silent Brave Renewal & Quota Optimization',

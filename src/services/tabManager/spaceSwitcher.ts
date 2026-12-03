@@ -22,6 +22,7 @@ import {
 import {
   getEffectiveTabUrl,
   getEffectiveTabTitle,
+  shouldPreserveSavedUrlWhileLoading,
   syncWindowTabsToUnsaved,
 } from './tabSync';
 
@@ -159,11 +160,14 @@ export async function switchWindowToSpace(
         const record = tabMatches.get(i);
 
         if (record) {
-          claimedUrls.add(realUrl);
+          const preserveUrl = shouldPreserveSavedUrlWhileLoading(bt, realUrl, record.url);
+          const resolvedUrl = preserveUrl ? record.url : realUrl;
+          claimedUrls.add(decodeRealUrl(resolvedUrl));
           const preservedTitle =
-            decodeRealUrl(record.url) === realUrl &&
-            !isMeaningfulTitle(bt.title, realUrl) &&
-            isMeaningfulTitle(record.title, realUrl)
+            preserveUrl ||
+            (decodeRealUrl(record.url) === decodeRealUrl(resolvedUrl) &&
+              !isMeaningfulTitle(bt.title, resolvedUrl) &&
+              isMeaningfulTitle(record.title, resolvedUrl))
               ? record.title
               : title;
           const preservedFavicon = isValidWebFavicon(bt.favIconUrl)
@@ -181,7 +185,7 @@ export async function switchWindowToSpace(
 
           await db.tabs.update(record.id, {
             title: preservedTitle,
-            url: realUrl,
+            url: resolvedUrl,
             favIconUrl: preservedFavicon,
             order: targetOrder,
             updatedAt: now,

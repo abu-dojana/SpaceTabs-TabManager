@@ -3,7 +3,12 @@ import { type Tab } from '@/db/schema';
 import { decodeRealUrl, extractDomain, isSystemOrExtensionUrl } from '@/utils/urlFilter';
 import { getHostWindowId } from '@/utils/chromeWindow';
 import { setTransitionLock } from './windowSpaces';
-import { markTabClosingWithWindow } from './windowLocks';
+import {
+  withWindowLock,
+  withMultiWindowLocks,
+  markTabsStashedFromStrip,
+  unmarkTabsStashedFromStrip,
+} from './windowLocks';
 import { closeTabs } from './tabOperations';
 
 /**
@@ -249,87 +254,192 @@ export async function reloadAllTabsInCurrentWindow(): Promise<void> {
   }
 }
 
+function urlsEquivalent(a: string, b: string): boolean {
+  const realA = decodeRealUrl(a).trim();
+  const realB = decodeRealUrl(b).trim();
+  if (!realA || !realB) return false;
+  if (realA === realB) return true;
+  try {
+    return new URL(realA).href === new URL(realB).href;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Closes one or more open tabs from Chrome's top tab strip while keeping
  * their tab records saved inside the Space as dormant tabs (0 RAM, 0 tab-strip clutter).
+ * Serialized via cross-context window locks + session-persisted stashed tab IDs so
+ * concurrent loading-tab syncs in the Background Service Worker never delete saved tabs.
  */
-export async function closeTabsFromStripKeepInSpace(tabIds: string[]): Promise<void> {
+export async function closeTabsFromStripKeepInSpace(
+  tabIds: string[],
+  chromeTabIdHints?: Record<string, number>
+): Promise<void> {
   if (!tabIds || tabIds.length === 0) return;
   const dashboardUrl = chrome.runtime.getURL('/dashboard.html');
   const currentWindowId = (await getHostWindowId()) ?? undefined;
 
-  let allBrowserTabs: chrome.tabs.Tab[] = [];
+  const isDashTab = (t: chrome.tabs.Tab) =>
+    Boolean(t.url?.startsWith(dashboardUrl) || t.pendingUrl?.startsWith(dashboardUrl));
+
+  const candidateWindowIds = new Set<number>();
+  if (typeof currentWindowId === 'number') {
+    candidateWindowIds.add(currentWindowId);
+  }
   try {
-    allBrowserTabs = await chrome.tabs.query({});
+    const [initialRecords, initialBrowserTabs] = await Promise.all([
+      db.tabs.where('id').anyOf(tabIds).toArray(),
+      chrome.tabs.query({}).catch(() => [] as chrome.tabs.Tab[]),
+    ]);
+    const hintedIds = new Set<number>(
+      Object.values(chromeTabIdHints || {}).filter((v): v is number => typeof v === 'number')
+    );
+    const recChromeIds = new Set<number>(
+      initialRecords
+        .map((r) => r.chromeTabId)
+        .filter((v): v is number => typeof v === 'number')
+    );
+    for (const r of initialRecords) {
+      if (typeof r.windowId === 'number') candidateWindowIds.add(r.windowId);
+    }
+    for (const bt of initialBrowserTabs) {
+      if (typeof bt.windowId !== 'number' || !bt.id) continue;
+      if (recChromeIds.has(bt.id) || hintedIds.has(bt.id)) {
+        candidateWindowIds.add(bt.windowId);
+      }
+    }
   } catch {}
 
-  const allStoredTabs = await db.tabs.toArray();
-  const targetSet = new Set(tabIds);
-  const otherRecords = allStoredTabs.filter((r) => !targetSet.has(r.id));
-  const claimedByOtherRecords = new Set<number>(
-    otherRecords
-      .map((r) => r.chromeTabId)
-      .filter((id): id is number => typeof id === 'number')
-  );
-
-  const recordMap = new Map(allStoredTabs.map((r) => [r.id, r]));
-  const browserTabIdsToClose: number[] = [];
-  const now = Date.now();
-
-  for (const id of tabIds) {
-    const record = recordMap.get(id);
-    if (!record) continue;
-
-    const realUrl = decodeRealUrl(record.url);
-    let targetBrowserTabId: number | undefined;
-
-    if (record.chromeTabId && !claimedByOtherRecords.has(record.chromeTabId)) {
-      const match = allBrowserTabs.find((t) => t.id === record.chromeTabId);
-      if (match?.id && !match.pinned && !match.url?.startsWith(dashboardUrl)) {
-        targetBrowserTabId = match.id;
-      }
-    }
-
-    if (!targetBrowserTabId) {
-      const preferredWinId = record.windowId || currentWindowId;
-      const match = allBrowserTabs.find((t) => {
-        if (!t.id || t.pinned || claimedByOtherRecords.has(t.id)) return false;
-        const rawUrl = t.url || t.pendingUrl || '';
-        if (!rawUrl || rawUrl.startsWith(dashboardUrl)) return false;
-        if (preferredWinId && t.windowId !== preferredWinId) return false;
-        return (
-          decodeRealUrl(t.url || '') === realUrl ||
-          decodeRealUrl(t.pendingUrl || '') === realUrl
-        );
-      });
-      if (match?.id) {
-        targetBrowserTabId = match.id;
-      }
-    }
-
-    if (targetBrowserTabId) {
-      browserTabIdsToClose.push(targetBrowserTabId);
-      markTabClosingWithWindow(targetBrowserTabId);
-      allBrowserTabs = allBrowserTabs.filter((t) => t.id !== targetBrowserTabId);
-    }
-
-    // Unlink chromeTabId and windowId BEFORE closing the physical browser tab
-    await db.tabs.update(id, {
-      chromeTabId: undefined,
-      windowId: undefined,
-      updatedAt: now,
-    });
-  }
-
-  if (browserTabIdsToClose.length > 0) {
+  await withMultiWindowLocks(candidateWindowIds, async () => {
+    let allBrowserTabs: chrome.tabs.Tab[] = [];
     try {
-      await chrome.tabs.remove(browserTabIdsToClose);
-    } catch {
-      for (const bId of browserTabIdsToClose) {
-        await chrome.tabs.remove(bId).catch(() => {});
+      allBrowserTabs = await chrome.tabs.query({});
+    } catch {}
+
+    const allStoredTabs = await db.tabs.toArray();
+    const targetSet = new Set(tabIds);
+    const otherRecords = allStoredTabs.filter((r) => !targetSet.has(r.id));
+    const claimedByOtherRecords = new Set<number>(
+      otherRecords
+        .map((r) => r.chromeTabId)
+        .filter((id): id is number => typeof id === 'number')
+    );
+
+    const recordMap = new Map(allStoredTabs.map((r) => [r.id, r]));
+    const matchedBrowserTabByRecord = new Map<string, chrome.tabs.Tab>();
+    const browserTabIdsToClose: number[] = [];
+    const existingTargetIds: string[] = [];
+
+    for (const id of tabIds) {
+      const record = recordMap.get(id);
+      if (!record) continue;
+      existingTargetIds.push(id);
+
+      const realUrl = decodeRealUrl(record.url);
+      let matchedTab: chrome.tabs.Tab | undefined;
+
+      // 1. Exact match by stored chromeTabId
+      if (record.chromeTabId && !claimedByOtherRecords.has(record.chromeTabId)) {
+        const match = allBrowserTabs.find((t) => t.id === record.chromeTabId);
+        if (match?.id && !match.pinned && !isDashTab(match)) {
+          matchedTab = match;
+        }
+      }
+
+      // 2. Fallback match by live UI resolvedChromeTabId hint (e.g. swapped/discarded before DB sync)
+      const hintedTabId = chromeTabIdHints?.[id];
+      if (!matchedTab && hintedTabId && !claimedByOtherRecords.has(hintedTabId)) {
+        const match = allBrowserTabs.find((t) => t.id === hintedTabId);
+        if (match?.id && !match.pinned && !isDashTab(match)) {
+          matchedTab = match;
+        }
+      }
+
+      // 3. Fallback match by decoded / normalized URL against url or pendingUrl
+      if (!matchedTab && realUrl) {
+        const preferredWinId = record.windowId || currentWindowId;
+        const match = allBrowserTabs.find((t) => {
+          if (!t.id || t.pinned || claimedByOtherRecords.has(t.id) || isDashTab(t)) return false;
+          const rawUrl = t.url || t.pendingUrl || '';
+          if (!rawUrl) return false;
+          if (preferredWinId && t.windowId !== preferredWinId) return false;
+          return (
+            urlsEquivalent(t.url || '', realUrl) ||
+            urlsEquivalent(t.pendingUrl || '', realUrl)
+          );
+        });
+        if (match?.id) {
+          matchedTab = match;
+        }
+      }
+
+      if (matchedTab?.id) {
+        matchedBrowserTabByRecord.set(id, matchedTab);
+        browserTabIdsToClose.push(matchedTab.id);
+        allBrowserTabs = allBrowserTabs.filter((t) => t.id !== matchedTab!.id);
       }
     }
-  }
+
+    if (existingTargetIds.length === 0) return;
+
+    // 1. Persist stashed browser tab IDs across extension contexts BEFORE touching DB or removing tabs
+    if (browserTabIdsToClose.length > 0) {
+      await markTabsStashedFromStrip(browserTabIdsToClose);
+    }
+
+    // 2. Atomically unlink chromeTabId and windowId in Dexie BEFORE closing physical browser tabs
+    await db.transaction('rw', db.tabs, async () => {
+      await db.tabs
+        .where('id')
+        .anyOf(existingTargetIds)
+        .modify({ chromeTabId: undefined, windowId: undefined });
+    });
+
+    // 3. Close physical browser tabs while still holding the window lock(s)
+    const failedTabIds: number[] = [];
+    if (browserTabIdsToClose.length > 0) {
+      try {
+        await chrome.tabs.remove(browserTabIdsToClose);
+      } catch {
+        for (const bId of browserTabIdsToClose) {
+          try {
+            await chrome.tabs.remove(bId);
+          } catch {
+            const stillOpen = await chrome.tabs.get(bId).catch(() => null);
+            if (stillOpen?.id) {
+              failedTabIds.push(stillOpen.id);
+            }
+          }
+        }
+      }
+    }
+
+    // 4. Restore runtime binding only if Chrome refused to close a tab; ensure closed tabs stay dormant
+    if (failedTabIds.length > 0) {
+      await unmarkTabsStashedFromStrip(failedTabIds);
+      const failedSet = new Set(failedTabIds);
+      for (const [recId, bt] of matchedBrowserTabByRecord.entries()) {
+        if (bt.id && failedSet.has(bt.id)) {
+          await db.tabs.update(recId, {
+            chromeTabId: bt.id,
+            windowId: bt.windowId,
+          });
+        }
+      }
+    }
+
+    const closedRecordIds = existingTargetIds.filter((recId) => {
+      const bt = matchedBrowserTabByRecord.get(recId);
+      return !bt?.id || !failedTabIds.includes(bt.id);
+    });
+    if (closedRecordIds.length > 0) {
+      await db.tabs
+        .where('id')
+        .anyOf(closedRecordIds)
+        .modify({ chromeTabId: undefined, windowId: undefined });
+    }
+  });
 }
 
 /**
@@ -341,80 +451,90 @@ export async function openTabsInCurrentWindow(tabIds: string[]): Promise<void> {
   const winId = await getHostWindowId();
   if (!winId) return;
 
-  const dashboardUrl = chrome.runtime.getURL('/dashboard.html');
-  const records = await db.tabs.where('id').anyOf(tabIds).sortBy('order');
-  if (records.length === 0) return;
+  await withWindowLock(winId, async () => {
+    const dashboardUrl = chrome.runtime.getURL('/dashboard.html');
+    const records = await db.tabs.where('id').anyOf(tabIds).sortBy('order');
+    if (records.length === 0) return;
 
-  let allBrowserTabs: chrome.tabs.Tab[] = [];
-  try {
-    allBrowserTabs = await chrome.tabs.query({});
-  } catch {}
+    let allBrowserTabs: chrome.tabs.Tab[] = [];
+    try {
+      allBrowserTabs = await chrome.tabs.query({});
+    } catch {}
 
-  const openByTabId = new Map<number, chrome.tabs.Tab>();
-  for (const bt of allBrowserTabs) {
-    if (typeof bt.id === 'number') {
-      openByTabId.set(bt.id, bt);
-    }
-  }
-
-  const now = Date.now();
-
-  for (const rec of records) {
-    const realUrl = decodeRealUrl(rec.url);
-    if (!realUrl) continue;
-
-    let liveTab =
-      typeof rec.chromeTabId === 'number' ? openByTabId.get(rec.chromeTabId) : undefined;
-
-    if (!liveTab) {
-      liveTab = allBrowserTabs.find((bt) => {
-        if (!bt.id || bt.pinned || bt.windowId !== winId) return false;
-        const raw = bt.url || bt.pendingUrl || '';
-        if (!raw || raw.startsWith(dashboardUrl)) return false;
-        return (
-          decodeRealUrl(bt.url || '') === realUrl ||
-          decodeRealUrl(bt.pendingUrl || '') === realUrl
-        );
-      });
+    const openByTabId = new Map<number, chrome.tabs.Tab>();
+    for (const bt of allBrowserTabs) {
+      if (typeof bt.id === 'number') {
+        openByTabId.set(bt.id, bt);
+      }
     }
 
-    if (liveTab && liveTab.id) {
-      if (liveTab.windowId === winId) {
-        await db.tabs.update(rec.id, {
-          chromeTabId: liveTab.id,
-          windowId: winId,
-          updatedAt: now,
+    const usedBrowserTabIds = new Set<number>();
+    for (const rec of records) {
+      if (typeof rec.chromeTabId === 'number' && openByTabId.has(rec.chromeTabId)) {
+        usedBrowserTabIds.add(rec.chromeTabId);
+      }
+    }
+
+    for (const rec of records) {
+      const realUrl = decodeRealUrl(rec.url);
+      if (!realUrl) continue;
+
+      let liveTab =
+        typeof rec.chromeTabId === 'number' ? openByTabId.get(rec.chromeTabId) : undefined;
+
+      if (!liveTab) {
+        liveTab = allBrowserTabs.find((bt) => {
+          if (!bt.id || bt.pinned || bt.windowId !== winId || usedBrowserTabIds.has(bt.id)) {
+            return false;
+          }
+          const raw = bt.url || bt.pendingUrl || '';
+          if (!raw || raw.startsWith(dashboardUrl)) return false;
+          return (
+            urlsEquivalent(bt.url || '', realUrl) ||
+            urlsEquivalent(bt.pendingUrl || '', realUrl)
+          );
         });
-        if (records.length === 1) {
-          await chrome.tabs.update(liveTab.id, { active: true }).catch(() => {});
+        if (liveTab?.id) {
+          usedBrowserTabIds.add(liveTab.id);
         }
-        continue;
+      }
+
+      if (liveTab && liveTab.id) {
+        if (liveTab.windowId === winId) {
+          await db.tabs.update(rec.id, {
+            chromeTabId: liveTab.id,
+            windowId: winId,
+          });
+          if (records.length === 1) {
+            await chrome.tabs.update(liveTab.id, { active: true }).catch(() => {});
+          }
+          continue;
+        }
+
+        try {
+          await chrome.tabs.move(liveTab.id, { windowId: winId, index: -1 });
+          await db.tabs.update(rec.id, {
+            chromeTabId: liveTab.id,
+            windowId: winId,
+          });
+          continue;
+        } catch {}
       }
 
       try {
-        await chrome.tabs.move(liveTab.id, { windowId: winId, index: -1 });
-        await db.tabs.update(rec.id, {
-          chromeTabId: liveTab.id,
+        const created = await chrome.tabs.create({
           windowId: winId,
-          updatedAt: now,
+          url: realUrl,
+          active: records.length === 1,
         });
-        continue;
+        if (created.id) {
+          usedBrowserTabIds.add(created.id);
+          await db.tabs.update(rec.id, {
+            chromeTabId: created.id,
+            windowId: winId,
+          });
+        }
       } catch {}
     }
-
-    try {
-      const created = await chrome.tabs.create({
-        windowId: winId,
-        url: realUrl,
-        active: records.length === 1,
-      });
-      if (created.id) {
-        await db.tabs.update(rec.id, {
-          chromeTabId: created.id,
-          windowId: winId,
-          updatedAt: now,
-        });
-      }
-    } catch {}
-  }
+  });
 }

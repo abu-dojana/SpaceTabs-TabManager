@@ -16,6 +16,7 @@ import {
   deleteUnsavedSession,
   markWindowClosing,
   markTabClosingWithWindow,
+  isTabStashedFromStrip,
 } from '@/services/tabManager';
 import {
   setupSuspensionAlarms,
@@ -346,6 +347,15 @@ export default defineBackground(() => {
       return;
     }
 
+    if (await isTabStashedFromStrip(tabId)) {
+      try {
+        await db.tabs
+          .where('chromeTabId')
+          .equals(tabId)
+          .modify({ chromeTabId: undefined, windowId: undefined });
+      } catch {}
+    }
+
     await ensurePinnedIndexTab(removeInfo.windowId);
     await syncWindowTabsToUnsaved(removeInfo.windowId);
   });
@@ -473,6 +483,16 @@ export default defineBackground(() => {
         .where('chromeTabId')
         .equals(removedTabId)
         .toArray();
+
+      if (await isTabStashedFromStrip(removedTabId)) {
+        for (const rec of records) {
+          await db.tabs.update(rec.id, {
+            chromeTabId: undefined,
+            windowId: undefined,
+          });
+        }
+        return;
+      }
 
       for (const rec of records) {
         await db.tabs.update(rec.id, {

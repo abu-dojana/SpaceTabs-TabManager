@@ -108,6 +108,14 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
           />
 
           <ToggleRow
+            title="Show Tab Domain Names"
+            description="Display each tab's website domain (e.g. arxiv.org, drive.google.com) on the right side of tab rows."
+            checked={settings.showTabDomain !== false}
+            onToggle={() => onToggle('showTabDomain')}
+            isLight={isLight}
+          />
+
+          <ToggleRow
             title="Keep Grouped Tabs on Top"
             description="Display colored tab groups above ungrouped tabs inside spaces (turn off to show ungrouped tabs at the top)."
             checked={settings.groupedTabsOnTop !== false}

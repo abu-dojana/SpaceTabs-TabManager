@@ -23,7 +23,7 @@
   <a href="https://chromewebstore.google.com/detail/aiajlcdplbpcfohgekcgafcpghgjojhh?utm_source=item-share-cb">
     <img src="https://img.shields.io/badge/Chrome%20Web%20Store-SpaceTabs-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome Web Store" />
   </a>
-  <img src="https://img.shields.io/badge/Version-1.6.1-blue?style=for-the-badge" alt="Version 1.6.1" />
+  <img src="https://img.shields.io/badge/Version-1.6.2-blue?style=for-the-badge" alt="Version 1.6.2" />
   <img src="https://img.shields.io/badge/Manifest-V3-success?style=for-the-badge" alt="Manifest V3" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge" alt="GPL-3.0 License" />
   <img src="https://img.shields.io/badge/Sync-Google%20Drive-34A853?style=for-the-badge&logo=googledrive&logoColor=white" alt="Google Drive Sync" />
@@ -103,25 +103,24 @@ Modern workflows involve dozens or hundreds of tabs across projects, research se
 
 ### 🎨 Themes & Customization
 * **Independent Sidebar & Canvas Modes:** Choose between **Split Mode** (Dark sidebar + Light canvas), **All Dark**, or **All Light**.
-* **14 Curated Surface Palettes:**
+* **13 Curated Surface Palettes:**
   * **7 Dark Mode Palettes:**
     * **Midnight OLED:** True `#000000` pitch black backdrop & sidebar with crisp 4-tier carbon card elevation (`#0a0a0c` / `#16161a`).
     * **Obsidian Charcoal:** Minimalist 4-tier matte Carbon Graphite (`#0a0a0c` canvas / `#131316` cards / `#26262b` borders).
-    * **Space Indigo:** Cosmic galaxy violet-indigo night sky (`#13102d` / `#1c183f` with `#362e6e` borders).
-    * **Purple Space:** Deep interstellar violet space with vivid ultraviolet borders (`#1f0430` / `#310047` / `#660094`).
-    * **Deep Slate:** Modern dark slate (`#090d16` canvas / `#111726` cards / `#243047` borders).
-    * **Forest Dark:** Rich pine charcoal and calming deep emerald tones (`#0b1a13` / `#112a1f`).
-    * **Warm Espresso:** Rich cocoa coffee tones (`#1c1511` / `#281e19`).
-  * **7 Light Mode Palettes:**
-    * **Pure Snow:** Minimalist crisp white and subtle slate borders.
-    * **Sakura Blossom:** Soft cherry blossom pastel pink canvas (`#fff0f3`) with crisp white cards.
-    * **Purple Serenity:** Calming soft lavender mist canvas (`#f7f3fa`) with crisp white cards.
-    * **Fresh Mint:** Calming sage green canvas (`#f0fdf4`) with crisp white cards.
-    * **Soft Sky:** Airy celestial blue canvas (`#f0f7ff`) with crisp white cards.
-    * **Warm Paper:** Cozy cream and warm book texture (`#f7f5ef`).
-    * **Cool Zinc:** Modern architectural silver (`#f4f4f5`).
-* **Full-Frame Theme Consistency:** Synchronized palette coloring across Sidebar, Header, Canvas, and Footer. In all light themes, cards maintain pure white (`#ffffff`) with themed borders and shadows for maximum contrast and readability.
-* **10 Accent Color Presets + Custom Picker:** Sakura Blossom, Warm Peach, Ocean Blue, Royal Indigo, Violet Purple, Emerald Green, Crimson Rose, Amber Gold, Ocean Cyan, and Sunset Orange, plus custom hex color picker with automatic contrast-aware foreground text.
+    * **Space Indigo 🌌:** Deep cosmos (`#04060e`) with stars across Canvas, Sidebar & Header and a diagonal Milky Way nebula behind `#0d1226` cards.
+    * **Sakura Afterglow 🌙:** Twilight city under a pink-violet sky (`#171827` canvas / `#201c30` sidebar / `#252439` plum cards) with glowing evening moon & stars.
+    * **Purple Space:** Ultraviolet aurora curtains & ringed Saturn exoplanet over deep `#160c28` amethyst cards.
+    * **Deep Slate:** Moonlit arctic horizon glow & coordinate dot-grid (`#080e1a` / `#111829`).
+    * **Forest Dark:** Starry night sky, evergreen pine ridges & glowing firefly spores (`#060d0a` / `#0f1d16`).
+  * **6 Light Mode Palettes:**
+    * **Pure Snow:** Minimalist crisp white (`#ffffff` cards on `#f8fafc` snow).
+    * **Sakura Blossom 🌸:** Multi-hue Japanese spring panorama under overarching sakura branches—blending spring sky blue, wisteria lavender, leaf-bud sage, warm sunlight, and sakura blush across every panel.
+    * **Cool Zinc:** Precision Swiss studio micro-grid (`#e8ebf0`) with satin `#f3f5f8` cards.
+    * **Soft Sky:** Summer cumulus sky (`#e3f0fc`) with soft azure `#f0f7ff` cards.
+    * **Fresh Mint:** Morning sunlit botanical mist (`#e2f4eb`) with celadon `#effaf4` cards.
+    * **Purple Serenity:** Pastel twilight dusk waves (`#ece4fa`) with `#f5f0fe` cards.
+* **Full-Frame 4-Tier Theme Consistency:** Synchronized elevation across Sidebar, Header, Canvas, Tabs cards, nested Tab Groups, Modals, and Footer.
+* **11 Accent Color Presets + Custom Picker:** Warm Peach, Sakura Rose, Ocean Blue, Royal Indigo, Violet Purple, Emerald Green, Sakura Blossom, Crimson Rose, Amber Gold, Ocean Cyan, and Sunset Orange, plus custom hex color picker with automatic contrast-aware foreground text.
 * **Adjustable Sidebar Width:** Default (260px), Medium (320px), and Wide (380px) for long space titles.
 * **Direct Changelog Access:** Clickable dynamic version badge in the footer linking directly to release notes and what's new.
 * **Auto-Pinned Index Dashboard:** Always accessible at Tab 0 or via shortcut `Alt + Shift + W`.

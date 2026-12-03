@@ -33,6 +33,7 @@ interface TabListRowProps {
   resolvedChromeTabId?: number;
   isOpenInThisWindow: boolean;
   isOpenInOtherWindow: boolean;
+  showDomain?: boolean;
   renderFavicon: (url: string, fav?: string) => React.ReactNode;
   onToggleSelect: () => void;
   onCopyUrl: () => void;
@@ -67,6 +68,7 @@ export const TabListRow: React.FC<TabListRowProps> = ({
   resolvedChromeTabId,
   isOpenInThisWindow,
   isOpenInOtherWindow,
+  showDomain = true,
   renderFavicon,
   onToggleSelect,
   onCopyUrl,
@@ -87,6 +89,7 @@ export const TabListRow: React.FC<TabListRowProps> = ({
       isDragging={draggingTabId === tab.id}
       isOpenInThisWindow={isOpenInThisWindow}
       isOpenInOtherWindow={isOpenInOtherWindow}
+      showDomain={showDomain}
       copiedId={copiedId}
       spaces={spaces}
       tabGroups={grp.tabGroups}
@@ -100,7 +103,12 @@ export const TabListRow: React.FC<TabListRowProps> = ({
       onLocateOrOpen={() => locateOrOpenTab({ ...tab, chromeTabId: resolvedChromeTabId })}
       onOpenInNewWindow={() => openTabInNewWindow({ ...tab, chromeTabId: resolvedChromeTabId })}
       onCopyUrl={onCopyUrl}
-      onCloseFromStrip={() => closeTabsFromStripKeepInSpace([tab.id])}
+      onCloseFromStrip={() =>
+        closeTabsFromStripKeepInSpace(
+          [tab.id],
+          resolvedChromeTabId !== undefined ? { [tab.id]: resolvedChromeTabId } : undefined
+        )
+      }
       onCloseTab={() => closeTabs([tab.id])}
       onToggleDropdown={(e) => {
         e.stopPropagation();

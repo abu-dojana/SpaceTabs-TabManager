@@ -7,8 +7,15 @@ import { stripRuntimeTabFields } from './driveSync';
 import { buildWorkspaceHtml, type ExportFormat } from './spaces/spaceExport';
 import { importSpacesFromFile, type ImportResult } from './spaces/spaceImport';
 
-export type DarkPalette = 'slate' | 'midnight' | 'obsidian' | 'indigo' | 'forest' | 'espresso' | 'purplespace';
-export type LightPalette = 'snow' | 'paper' | 'zinc' | 'sky' | 'mint' | 'sakura' | 'serenity';
+export type DarkPalette =
+  | 'slate'
+  | 'midnight'
+  | 'obsidian'
+  | 'indigo'
+  | 'afterglow'
+  | 'forest'
+  | 'purplespace';
+export type LightPalette = 'snow' | 'zinc' | 'sky' | 'mint' | 'sakura' | 'serenity';
 
 export interface UserSettings {
   autoSuspendEnabled: boolean;
@@ -16,6 +23,7 @@ export interface UserSettings {
   defaultOpenInNewWindow: boolean;
   discardOnSpaceSwitch: boolean;
   showTabFavicons: boolean;
+  showTabDomain: boolean;
   groupedTabsOnTop: boolean;
   sidebarTheme: 'dark' | 'light';
   dashboardTheme: 'dark' | 'light';
@@ -36,6 +44,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   defaultOpenInNewWindow: false,
   discardOnSpaceSwitch: true,
   showTabFavicons: true,
+  showTabDomain: true,
   groupedTabsOnTop: true,
   sidebarTheme: 'dark',
   dashboardTheme: 'dark',
@@ -67,12 +76,21 @@ export async function getUserSettings(): Promise<UserSettings> {
         delete raw.nativeCleanUrlSuspension;
         await chrome.storage.local.set({ [SETTINGS_STORAGE_KEY]: { ...DEFAULT_SETTINGS, ...raw } });
       }
+      if (raw.darkPalette === 'espresso') {
+        raw.darkPalette = 'obsidian';
+      }
+      if (raw.lightPalette === 'paper') {
+        raw.lightPalette = 'snow';
+      }
       const merged: UserSettings = { ...DEFAULT_SETTINGS, ...raw };
       if (typeof merged.showSectionActiveDot !== 'boolean') {
         merged.showSectionActiveDot = true;
       }
       if (typeof merged.groupedTabsOnTop !== 'boolean') {
         merged.groupedTabsOnTop = true;
+      }
+      if (typeof merged.showTabDomain !== 'boolean') {
+        merged.showTabDomain = true;
       }
       return merged;
     }

@@ -9,6 +9,7 @@ import {
   setPendingNewWindowSpace,
   setTransitionLock,
   setWindowActiveSpaceId,
+  withWindowLock,
 } from './windowSpaces';
 import { syncWindowTabsToUnsaved } from './tabSync';
 
@@ -104,18 +105,22 @@ export async function locateOrOpenTab(tabRecord: {
   // 3. Not currently open anywhere: open it in current window
   try {
     const winId = await getHostWindowId();
-    const newTab = await chrome.tabs.create({
-      url: realUrl,
-      windowId: winId || undefined,
-      active: true,
-    });
-    if (newTab.id && winId) {
-      await db.tabs.update(tabRecord.id, {
-        chromeTabId: newTab.id,
-        windowId: winId,
-        updatedAt: Date.now(),
+    const spawnAndBind = async () => {
+      const newTab = await chrome.tabs.create({
+        url: realUrl,
+        windowId: winId || undefined,
+        active: true,
       });
-    }
+      if (newTab.id && winId) {
+        await db.tabs.update(tabRecord.id, {
+          chromeTabId: newTab.id,
+          windowId: winId,
+          updatedAt: Date.now(),
+        });
+      }
+    };
+    if (winId) await withWindowLock(winId, spawnAndBind);
+    else await spawnAndBind();
   } catch (err) {
     console.error('Failed to open tab:', err);
   }

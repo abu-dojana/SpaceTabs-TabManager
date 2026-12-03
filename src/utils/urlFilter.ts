@@ -141,3 +141,27 @@ export function extractDomain(url?: string): string {
     return 'other';
   }
 }
+
+/**
+ * Formats a clean, compact domain label for display on tab rows
+ * (e.g. "arxiv.org", "drive.google.com", "localhost:3000", "chrome://extensions").
+ */
+export function formatTabDomain(url?: string): string {
+  if (!url) return '';
+  try {
+    const real = decodeRealUrl(url).trim();
+    if (!real || real.toLowerCase().startsWith('about:')) return '';
+    if (/^(chrome|edge|brave):\/\//i.test(real)) {
+      const match = real.match(/^([a-z]+:\/\/[a-z0-9_-]+)/i);
+      return match ? match[1].toLowerCase() : '';
+    }
+    if (real.toLowerCase().startsWith('file:')) {
+      return 'local file';
+    }
+    const parsed = new URL(real);
+    const host = parsed.host.replace(/^www\./i, '');
+    return host || '';
+  } catch {
+    return '';
+  }
+}

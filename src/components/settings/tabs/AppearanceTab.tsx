@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ThemeOptionCard } from '../ui/ThemeOptionCard';
 import { ToggleRow } from '../ui/ToggleRow';
+import { ACCENT_PRESETS, DARK_PALETTES, LIGHT_PALETTES } from '../data/themePalettes';
 import { getContrastTextColor } from '@/utils/color';
 import type { DarkPalette, LightPalette } from '@/services/settings';
 
@@ -37,39 +38,6 @@ interface AppearanceTabProps {
   onDarkPaletteChange: (palette: DarkPalette) => void;
   onLightPaletteChange: (palette: LightPalette) => void;
 }
-
-const ACCENT_PRESETS = [
-  { name: 'Warm Peach', hex: '#f5be86' },
-  { name: 'Ocean Blue', hex: '#2563eb' },
-  { name: 'Royal Indigo', hex: '#6366f1' },
-  { name: 'Violet Purple', hex: '#8b5cf6' },
-  { name: 'Emerald Green', hex: '#10b981' },
-  { name: 'Sakura Blossom', hex: '#ec4899' },
-  { name: 'Crimson Rose', hex: '#f43f5e' },
-  { name: 'Amber Gold', hex: '#f59e0b' },
-  { name: 'Ocean Cyan', hex: '#06b6d4' },
-  { name: 'Sunset Orange', hex: '#f97316' },
-];
-
-const DARK_PALETTES = [
-  { id: 'obsidian', name: 'Obsidian Charcoal', bg: '#0a0a0c', card: '#131316', desc: 'Carbon graphite' },
-  { id: 'midnight', name: 'Midnight OLED', bg: '#000000', card: '#0a0a0c', desc: 'True #000000 OLED' },
-  { id: 'slate', name: 'Deep Slate', bg: '#090d16', card: '#111726', desc: 'Refined dark slate' },
-  { id: 'indigo', name: 'Space Indigo', bg: '#13102d', card: '#1c183f', desc: 'Cosmic galaxy' },
-  { id: 'forest', name: 'Forest Dark', bg: '#0b1a13', card: '#112a1f', desc: 'Pine charcoal' },
-  { id: 'espresso', name: 'Warm Espresso', bg: '#1c1511', card: '#281e19', desc: 'Rich cocoa' },
-  { id: 'purplespace', name: 'Purple Space', bg: '#1f0430', card: '#310047', desc: 'Cosmic violet' },
-] as const;
-
-const LIGHT_PALETTES = [
-  { id: 'snow', name: 'Pure Snow', bg: '#f8fafc', card: '#ffffff', desc: 'Crisp white' },
-  { id: 'paper', name: 'Warm Paper', bg: '#f7f5ef', card: '#ffffff', desc: 'Cozy cream' },
-  { id: 'zinc', name: 'Cool Zinc', bg: '#f4f4f5', card: '#ffffff', desc: 'Modern silver' },
-  { id: 'sky', name: 'Soft Sky', bg: '#f0f7ff', card: '#ffffff', desc: 'Airy blue' },
-  { id: 'mint', name: 'Fresh Mint', bg: '#f0fdf4', card: '#ffffff', desc: 'Calming sage' },
-  { id: 'sakura', name: 'Sakura Blossom', bg: '#fff0f3', card: '#ffffff', desc: 'Cherry blossom' },
-  { id: 'serenity', name: 'Purple Serenity', bg: '#f0e8f7', card: '#ffffff', desc: 'Calming lilac' },
-] as const;
 
 export const AppearanceTab: React.FC<AppearanceTabProps> = ({
   isLight,
