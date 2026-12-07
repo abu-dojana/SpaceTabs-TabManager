@@ -12,6 +12,33 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: '1.7.0',
+    title:
+      'Version 1.7.0 — Global Chat, AI & Custom Speed Dial, Idle Auto-Return & Expandable Quick Recall',
+    items: [
+      {
+        lead: 'Global Chat, AI & Custom Speed Dial:',
+        description:
+          'Turned the Chat tab into a Space-independent Speed Dial featuring a compact one-line Custom row above side-by-side AI Assistants and Chats & Messaging columns. Click any tile to quietly open and pin it to your browser tab strip across all Spaces, click again to unpin, press ↗ to focus or × to close, reorder via drag-and-drop, and enjoy real website favicons with cross-domain redirect & SSO awareness.',
+      },
+      {
+        lead: '"Back to Tabs" & Configurable Idle Auto-Return Timer:',
+        description:
+          'Added a centered "Back to Tabs" button beneath Speed Dial with an optional 15s idle grace period followed by a live countdown (15s / 30s / 1 min / 2 min / Never in Settings → General) that automatically returns the Dashboard to Tabs when left idle.',
+      },
+      {
+        lead: 'Expandable Quick Recall (Ctrl+K):',
+        description:
+          'Added progressive "See more" / "Show less" expansion (up to 36 recently active Tabs, Notes, Tasks, and Resources) with keyboard auto-scroll so active open tabs never bury your earlier work.',
+      },
+      {
+        lead: 'Obsidian Charcoal Default, Sleeping Tab Badge & Sync Reload Recovery:',
+        description:
+          'Set Obsidian Charcoal as the default dark palette, added a subtle "Sleeping" badge on discarded tabs, added self-healing Google Drive "Syncing..." recovery after extension reloads, and reduced the packaged extension size by over 65%.',
+      },
+    ],
+  },
+  {
     version: '1.6.3',
     title:
       'Version 1.6.3 — Loading-Tab "Close from Strip" Protection & Expandable What\'s New',

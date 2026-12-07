@@ -3,9 +3,9 @@
  */
 export function getAppVersion(): string {
   try {
-    return chrome.runtime?.getManifest?.()?.version || '1.6.3';
+    return chrome.runtime?.getManifest?.()?.version || '1.7.0';
   } catch {
-    return '1.6.3';
+    return '1.7.0';
   }
 }
 

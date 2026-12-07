@@ -9,15 +9,19 @@ import {
   cacheChatShortcutFavicon,
   closeChatTab,
   deleteChatShortcut,
-  findMatchingWindowTab,
   focusChatTab,
+  matchShortcutsToWindowTabs,
+  moveChatShortcutToCategory,
   reorderChatShortcuts,
   resetDefaultChatShortcuts,
   subscribeChatShortcuts,
+  subscribeWindowChatTabBindings,
   toggleChatShortcutTab,
   updateChatShortcut,
+  type WindowChatTabBindings,
 } from '@/services/chat/chatShortcuts';
 import { ArrowLeft, Bot, Clock, MessageCircle, Pin, Plus, RotateCcw, Sparkles } from 'lucide-react';
+import { ChatCustomBar } from './chat/ChatCustomBar';
 import { ChatTileCard } from './chat/ChatTileCard';
 import {
   ChatShortcutModal,
@@ -32,7 +36,7 @@ const CLOSED_MODAL: ChatModalState = {
   mode: 'add',
   title: '',
   url: '',
-  category: 'ai',
+  category: 'custom',
   emoji: '',
 };
 
@@ -42,6 +46,7 @@ export const ChatView: React.FC = () => {
   const [shortcuts, setShortcuts] = React.useState<ChatShortcut[]>([]);
   const [hostWindowId, setHostWindowId] = React.useState<number | null>(null);
   const [windowTabs, setWindowTabs] = React.useState<chrome.tabs.Tab[]>([]);
+  const [tabBindings, setTabBindings] = React.useState<WindowChatTabBindings>({});
   const [modal, setModal] = React.useState<ChatModalState>(CLOSED_MODAL);
   const [confirmReset, setConfirmReset] = React.useState(false);
   const [draggingId, setDraggingId] = React.useState<string | null>(null);
@@ -64,6 +69,11 @@ export const ChatView: React.FC = () => {
   React.useEffect(() => {
     return subscribeChatShortcuts(setShortcuts);
   }, []);
+
+  React.useEffect(() => {
+    if (!hostWindowId) return;
+    return subscribeWindowChatTabBindings(hostWindowId, setTabBindings);
+  }, [hostWindowId]);
 
   React.useEffect(() => {
     let mounted = true;
@@ -113,13 +123,10 @@ export const ChatView: React.FC = () => {
     };
   }, []);
 
-  const matchedByShortcutId = React.useMemo(() => {
-    const map = new Map<string, chrome.tabs.Tab | undefined>();
-    for (const sc of shortcuts) {
-      map.set(sc.id, findMatchingWindowTab(sc.url, windowTabs, dashboardUrl));
-    }
-    return map;
-  }, [shortcuts, windowTabs, dashboardUrl]);
+  const matchedByShortcutId = React.useMemo(
+    () => matchShortcutsToWindowTabs(shortcuts, windowTabs, tabBindings, dashboardUrl),
+    [shortcuts, windowTabs, tabBindings, dashboardUrl]
+  );
 
   // Opportunistically persist real live website favIconUrl onto shortcuts for offline reuse
   React.useEffect(() => {
@@ -149,6 +156,10 @@ export const ChatView: React.FC = () => {
     return pinnedTabIds.size;
   }, [matchedByShortcutId]);
 
+  const customShortcuts = React.useMemo(
+    () => filteredShortcuts.filter((s) => s.category === 'custom'),
+    [filteredShortcuts]
+  );
   const aiShortcuts = React.useMemo(
     () => filteredShortcuts.filter((s) => s.category === 'ai'),
     [filteredShortcuts]
@@ -157,6 +168,51 @@ export const ChatView: React.FC = () => {
     () => filteredShortcuts.filter((s) => s.category === 'messaging'),
     [filteredShortcuts]
   );
+
+  const handleToggleTile = async (shortcut: ChatShortcut, matchedTab?: chrome.tabs.Tab) => {
+    const winId = hostWindowId ?? (await getHostWindowId());
+    if (!winId) return;
+    await toggleChatShortcutTab(shortcut, matchedTab, winId);
+  };
+
+  const handleDragStartTile = (e: React.DragEvent, shortcutId: string) => {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', shortcutId);
+    setDraggingId(shortcutId);
+  };
+
+  const handleDragEndTile = () => {
+    setDraggingId(null);
+    setDragOverId(null);
+  };
+
+  const handleDragOverTile = (e: React.DragEvent, shortcutId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (dragOverId !== shortcutId) setDragOverId(shortcutId);
+  };
+
+  const handleDragLeaveTile = (shortcutId: string) => {
+    if (dragOverId === shortcutId) setDragOverId(null);
+  };
+
+  const handleDropOnTile = async (e: React.DragEvent, targetShortcutId: string) => {
+    e.preventDefault();
+    const sourceId = draggingId || e.dataTransfer.getData('text/plain');
+    setDraggingId(null);
+    setDragOverId(null);
+    if (sourceId && sourceId !== targetShortcutId) {
+      await reorderChatShortcuts(sourceId, targetShortcutId);
+    }
+  };
+
+  const handleDropOnEmptyCategory = async (sourceId: string, category: ChatCategory) => {
+    setDraggingId(null);
+    setDragOverId(null);
+    if (sourceId) {
+      await moveChatShortcutToCategory(sourceId, category);
+    }
+  };
 
   const handleModalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,8 +247,23 @@ export const ChatView: React.FC = () => {
     icon: React.ReactNode,
     items: ChatShortcut[]
   ) => (
-    <div className="tab-manager-card bg-slate-900 border border-slate-800 rounded-xl p-3.5 shadow-sm h-full flex flex-col">
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800/80 mb-3">
+    <div
+      onDragOver={(e) => {
+        if (items.length === 0) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+        }
+      }}
+      onDrop={(e) => {
+        if (items.length === 0) {
+          e.preventDefault();
+          const sourceId = draggingId || e.dataTransfer.getData('text/plain');
+          handleDropOnEmptyCategory(sourceId, category);
+        }
+      }}
+      className="tab-manager-card bg-slate-900 border border-slate-800 rounded-xl p-3 shadow-sm h-full flex flex-col"
+    >
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80 mb-2.5">
         <div className="flex items-center gap-2">
           {icon}
           <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
@@ -210,7 +281,7 @@ export const ChatView: React.FC = () => {
       </div>
 
       {items.length > 0 ? (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
           {items.map((shortcut) => {
             const matchedTab = matchedByShortcutId.get(shortcut.id);
             return (
@@ -220,11 +291,7 @@ export const ChatView: React.FC = () => {
                 matchedTab={matchedTab}
                 isDragging={draggingId === shortcut.id}
                 isDragOver={dragOverId === shortcut.id && draggingId !== shortcut.id}
-                onTogglePinOrOpen={async () => {
-                  const winId = hostWindowId ?? (await getHostWindowId());
-                  if (!winId) return;
-                  await toggleChatShortcutTab(shortcut, matchedTab, winId);
-                }}
+                onTogglePinOrOpen={() => handleToggleTile(shortcut, matchedTab)}
                 onFocusTab={() => {
                   if (matchedTab?.id) focusChatTab(matchedTab.id, matchedTab.windowId);
                 }}
@@ -233,32 +300,11 @@ export const ChatView: React.FC = () => {
                 }}
                 onEdit={() => setModal(createEditChatModal(shortcut))}
                 onDelete={() => deleteChatShortcut(shortcut.id)}
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = 'move';
-                  e.dataTransfer.setData('text/plain', shortcut.id);
-                  setDraggingId(shortcut.id);
-                }}
-                onDragEnd={() => {
-                  setDraggingId(null);
-                  setDragOverId(null);
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = 'move';
-                  if (dragOverId !== shortcut.id) setDragOverId(shortcut.id);
-                }}
-                onDragLeave={() => {
-                  if (dragOverId === shortcut.id) setDragOverId(null);
-                }}
-                onDrop={async (e) => {
-                  e.preventDefault();
-                  const sourceId = draggingId || e.dataTransfer.getData('text/plain');
-                  setDraggingId(null);
-                  setDragOverId(null);
-                  if (sourceId && sourceId !== shortcut.id) {
-                    await reorderChatShortcuts(sourceId, shortcut.id);
-                  }
-                }}
+                onDragStart={(e) => handleDragStartTile(e, shortcut.id)}
+                onDragEnd={handleDragEndTile}
+                onDragOver={(e) => handleDragOverTile(e, shortcut.id)}
+                onDragLeave={() => handleDragLeaveTile(shortcut.id)}
+                onDrop={(e) => handleDropOnTile(e, shortcut.id)}
               />
             );
           })}
@@ -277,10 +323,10 @@ export const ChatView: React.FC = () => {
       onKeyDown={recordActivity}
       onWheel={recordActivity}
       onDragStart={recordActivity}
-      className="px-5 sm:px-6 py-4 max-w-6xl mx-auto w-full select-none space-y-3.5 animate-in fade-in duration-100"
+      className="px-5 sm:px-6 py-2.5 max-w-6xl mx-auto w-full select-none space-y-2.5 animate-in fade-in duration-100"
     >
       {/* Top Banner: Compact Global Speed Dial Header */}
-      <div className="tab-manager-card bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="tab-manager-card bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <Sparkles className="w-4 h-4 text-blue-400 flex-shrink-0" />
@@ -328,7 +374,7 @@ export const ChatView: React.FC = () => {
               type="button"
               onClick={() => setConfirmReset(true)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-slate-800 transition cursor-pointer"
-              title="Restore default AI & Chat shortcuts"
+              title="Restore default AI & Chat presets (keeps Custom sites)"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -337,7 +383,7 @@ export const ChatView: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setModal(createEmptyChatModal('ai'))}
+            onClick={() => setModal(createEmptyChatModal('custom'))}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -346,8 +392,32 @@ export const ChatView: React.FC = () => {
         </div>
       </div>
 
+      {/* Custom Category One-Liner Bar (Above AI Assistants & Chats & Messaging) */}
+      <ChatCustomBar
+        items={customShortcuts}
+        matchedByShortcutId={matchedByShortcutId}
+        draggingId={draggingId}
+        dragOverId={dragOverId}
+        onAddCustom={() => setModal(createEmptyChatModal('custom'))}
+        onTogglePinOrOpen={handleToggleTile}
+        onFocusTab={(tab) => {
+          if (tab?.id) focusChatTab(tab.id, tab.windowId);
+        }}
+        onCloseTab={(tab) => {
+          if (tab?.id) closeChatTab(tab.id);
+        }}
+        onEdit={(shortcut) => setModal(createEditChatModal(shortcut))}
+        onDelete={(shortcutId) => deleteChatShortcut(shortcutId)}
+        onDragStartTile={handleDragStartTile}
+        onDragEndTile={handleDragEndTile}
+        onDragOverTile={handleDragOverTile}
+        onDragLeaveTile={handleDragLeaveTile}
+        onDropOnTile={handleDropOnTile}
+        onDropOnEmptyBar={(sourceId) => handleDropOnEmptyCategory(sourceId, 'custom')}
+      />
+
       {/* Side-by-Side Category Columns */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
         {renderSection(
           'ai',
           'AI Assistants',
@@ -364,7 +434,7 @@ export const ChatView: React.FC = () => {
       </div>
 
       {/* Bottom Action Bar: Back to Tabs + Live Idle Auto-Return Countdown */}
-      <div className="flex justify-center pt-1">
+      <div className="flex justify-center pt-0.5">
         <button
           type="button"
           onClick={() => setActiveView('tabs')}

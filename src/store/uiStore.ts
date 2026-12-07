@@ -63,7 +63,7 @@ export const useUIStore = create<UIState>((set) => ({
   sidebarTheme: 'dark',
   dashboardTheme: 'dark',
   accentColor: '#2563eb',
-  darkPalette: 'slate',
+  darkPalette: 'obsidian',
   lightPalette: 'snow',
   sidebarWidth: 260,
   rightFloatingPanel: false,

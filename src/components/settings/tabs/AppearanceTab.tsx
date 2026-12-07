@@ -140,7 +140,7 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
               mode="dark"
               variant="sidebar"
               title="Dark Sidebar"
-              subtitle="Deep slate palette"
+              subtitle="Obsidian charcoal palette"
               isSelected={sidebarTheme === 'dark'}
               isLight={isLight}
               onClick={() => onSidebarThemeChange('dark')}
@@ -347,7 +347,7 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
               mode="dark"
               variant="dashboard"
               title="Dark Dashboard"
-              subtitle="Deep slate background"
+              subtitle="Obsidian charcoal background"
               isSelected={dashboardTheme === 'dark'}
               isLight={isLight}
               onClick={() => onDashboardThemeChange('dark')}
@@ -448,7 +448,7 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
 
           <div className="grid grid-cols-3 gap-2.5">
             {DARK_PALETTES.map((pal) => {
-              const isSelected = (darkPalette || 'slate') === pal.id;
+              const isSelected = (darkPalette || 'obsidian') === pal.id;
               return (
                 <div
                   key={pal.id}

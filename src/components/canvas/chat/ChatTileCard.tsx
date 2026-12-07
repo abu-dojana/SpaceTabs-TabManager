@@ -71,7 +71,7 @@ export const ChatTileCard: React.FC<ChatTileCardProps> = ({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       title={`${shortcut.title} (${domain}) — ${actionHint}`}
-      className={`chat-speed-tile group relative rounded-xl border px-3 py-2.5 transition-all cursor-pointer select-none flex items-center gap-2.5 min-w-0 ${
+      className={`chat-speed-tile group relative rounded-xl border px-3 py-2 transition-all cursor-pointer select-none flex items-center gap-2.5 min-w-0 ${
         isDragging
           ? 'opacity-40 scale-[0.98]'
           : isDragOver

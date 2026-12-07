@@ -183,7 +183,8 @@ input[type="checkbox"]:hover,
    UNIFIED 4-TIER DARK PALETTE ENGINE (8 Dark Palettes)
    ========================================================================= */
 
-/* 1. Obsidian Charcoal (Carbon Graphite — FROZEN 1:1) */
+/* 1. Obsidian Charcoal (Default — Carbon Graphite — FROZEN 1:1) */
+#app-root,
 #app-root[data-dark-palette="obsidian"] {
   --dp-bg: #0a0a0c;
   --dp-chrome: #0e0e11;
@@ -223,8 +224,7 @@ input[type="checkbox"]:hover,
   --dp-track: #222227;
 }
 
-/* 3. Deep Slate (Default — Moonlit Arctic Blueprint) */
-#app-root,
+/* 3. Deep Slate (Moonlit Arctic Blueprint) */
 #app-root[data-dark-palette="slate"] {
   --dp-bg: #080e1a;
   --dp-chrome: #0b111f;

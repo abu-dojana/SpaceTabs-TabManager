@@ -1,4 +1,4 @@
-export type ChatCategory = 'ai' | 'messaging';
+export type ChatCategory = 'custom' | 'ai' | 'messaging';
 
 export interface ChatShortcut {
   id: string;
@@ -40,7 +40,7 @@ const SEED_PRESETS: SeedPreset[] = [
   {
     id: 'preset-copilot',
     title: 'Microsoft Copilot',
-    url: 'https://copilot.microsoft.com',
+    url: 'https://copilot.com',
     category: 'ai',
   },
   // Messaging & Social Chats
@@ -95,6 +95,10 @@ export function inferPresetFromUrl(rawUrl: string): {
       return (
         host === pHost ||
         (host === 'chat.openai.com' && p.id === 'preset-chatgpt') ||
+        ((host === 'copilot.microsoft.com' ||
+          host === 'copilot.cloud.microsoft' ||
+          host === 'm365.cloud.microsoft') &&
+          p.id === 'preset-copilot') ||
         (host.endsWith('.slack.com') && p.id === 'preset-slack')
       );
     });

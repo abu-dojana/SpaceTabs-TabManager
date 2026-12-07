@@ -25,7 +25,7 @@ interface ChatShortcutModalProps {
   onSubmit: (e: React.FormEvent) => void;
 }
 
-export function createEmptyChatModal(category: ChatCategory = 'ai'): ChatModalState {
+export function createEmptyChatModal(category: ChatCategory = 'custom'): ChatModalState {
   return {
     isOpen: true,
     mode: 'add',
@@ -72,7 +72,7 @@ export const ChatShortcutModal: React.FC<ChatShortcutModalProps> = ({
           <div className="flex items-center gap-2">
             <MessageSquarePlus className="w-5 h-5 text-blue-400" />
             <h3 className="text-sm font-semibold text-slate-100">
-              {modal.mode === 'add' ? 'Add Chat or AI Site' : 'Edit Speed Dial Site'}
+              {modal.mode === 'add' ? 'Add Speed Dial Site' : 'Edit Speed Dial Site'}
             </h3>
           </div>
           <button
@@ -149,9 +149,10 @@ export const ChatShortcutModal: React.FC<ChatShortcutModalProps> = ({
             <label className="block text-xs font-medium text-slate-300 mb-1.5">
               Category
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {(
                 [
+                  { id: 'custom', label: 'Custom' },
                   { id: 'ai', label: 'AI Assistants' },
                   { id: 'messaging', label: 'Chats & Messaging' },
                 ] as const
@@ -160,7 +161,7 @@ export const ChatShortcutModal: React.FC<ChatShortcutModalProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => onChange((prev) => ({ ...prev, category: opt.id }))}
-                  className={`py-2 px-3 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                  className={`py-2 px-2 rounded-lg text-xs font-semibold border transition cursor-pointer truncate ${
                     modal.category === opt.id
                       ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
                       : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
