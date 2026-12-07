@@ -9,7 +9,7 @@ import { TasksView } from '@/components/canvas/TasksView';
 import { ChatView } from '@/components/canvas/ChatView';
 import { CreateSpaceModal } from '@/components/modals/CreateSpaceModal';
 import { MoveToSectionModal } from '@/components/modals/MoveToSectionModal';
-import { SettingsModal } from '@/components/modals/SettingsModal';
+import { SettingsModal } from '@/components/settings/SettingsModal';
 import { useUIStore } from '@/store/uiStore';
 import {
   getWindowActiveSpaceId,

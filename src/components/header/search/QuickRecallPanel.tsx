@@ -1,11 +1,13 @@
 import React from 'react';
-import { History, Sparkles, Clock, Trash2, X } from 'lucide-react';
+import { History, Sparkles, Clock, Trash2, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { type SearchResultItem } from '../useGlobalSearch';
 import { SearchResultRow } from './SearchResultRow';
 
 interface QuickRecallPanelProps {
   recentSearches: string[];
   recentItems: SearchResultItem[];
+  hiddenCount: number;
+  isExpanded: boolean;
   selectedIndex: number;
   isLight: boolean;
   showTabFavicons: boolean;
@@ -14,6 +16,8 @@ interface QuickRecallPanelProps {
   onClearRecentSearches: () => void;
   onDismissRecentItem: (itemId: string) => void;
   onClearRecentItems: () => void;
+  onSeeMore: () => void;
+  onShowLess: () => void;
   onSelectIndex: (idx: number) => void;
   onNavigateToResult: (item: SearchResultItem) => void;
   onOpenLinkOnly: (e: React.MouseEvent, url: string) => void;
@@ -22,6 +26,8 @@ interface QuickRecallPanelProps {
 export const QuickRecallPanel: React.FC<QuickRecallPanelProps> = ({
   recentSearches,
   recentItems,
+  hiddenCount,
+  isExpanded,
   selectedIndex,
   isLight,
   showTabFavicons,
@@ -30,6 +36,8 @@ export const QuickRecallPanel: React.FC<QuickRecallPanelProps> = ({
   onClearRecentSearches,
   onDismissRecentItem,
   onClearRecentItems,
+  onSeeMore,
+  onShowLess,
   onSelectIndex,
   onNavigateToResult,
   onOpenLinkOnly,
@@ -132,6 +140,44 @@ export const QuickRecallPanel: React.FC<QuickRecallPanelProps> = ({
                 }}
               />
             ))}
+
+            {(hiddenCount > 0 || isExpanded) && (
+              <div className="pt-1.5 px-1 flex items-center justify-between gap-2">
+                {hiddenCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={onSeeMore}
+                    className={`flex-1 text-left px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                      isLight
+                        ? 'text-blue-600 hover:bg-blue-50'
+                        : 'text-blue-400 hover:bg-slate-900'
+                    }`}
+                  >
+                    <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>
+                      See more ({hiddenCount} earlier item{hiddenCount === 1 ? '' : 's'})…
+                    </span>
+                  </button>
+                ) : (
+                  <span />
+                )}
+
+                {isExpanded && (
+                  <button
+                    type="button"
+                    onClick={onShowLess}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer flex-shrink-0 ${
+                      isLight
+                        ? 'text-slate-600 hover:bg-slate-100'
+                        : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                    }`}
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    <span>Show less</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="px-4 py-6 text-center text-xs text-slate-500">

@@ -14,6 +14,8 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { getHostWindowId } from '@/utils/chromeWindow';
 import {
   useGlobalSearch,
+  INITIAL_QUICK_RECALL_LIMIT,
+  QUICK_RECALL_STEP,
   type SearchCategory,
   type SearchResultItem,
   type SpaceSearchResultItem,
@@ -32,14 +34,7 @@ import {
 import { SpaceResultsBlock, SpaceGroupSection } from './search/SpaceResultsBlock';
 import { QuickRecallPanel } from './search/QuickRecallPanel';
 import {
-  Search,
-  X,
-  Folder,
-  Layers,
-  FileText,
-  CheckSquare,
-  Bookmark,
-  Archive,
+  Search, X, Folder, Layers, FileText, CheckSquare, Bookmark, Archive,
 } from 'lucide-react';
 
 interface GlobalSearchBarProps {
@@ -63,11 +58,10 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({ isLight }) => 
 
   const [isOpen, setIsOpen] = React.useState(false);
   const [selectedIndex, setSelectedIndex] = React.useState(0);
+  const [visibleRecallCount, setVisibleRecallCount] = React.useState(INITIAL_QUICK_RECALL_LIMIT);
   const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
   const [showAllSpaces, setShowAllSpaces] = React.useState(false);
-  const [recentSearches, setRecentSearches] = React.useState<string[]>(() =>
-    getRecentSearches()
-  );
+  const [recentSearches, setRecentSearches] = React.useState<string[]>(() => getRecentSearches());
   const [quickRecallClearedAt, setQuickRecallClearedAt] = React.useState<number>(() =>
     getQuickRecallClearedAt()
   );
@@ -78,7 +72,18 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({ isLight }) => 
   const containerRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  useClickOutside([containerRef], () => setIsOpen(false), isOpen, true);
+  const closeSearchDropdown = React.useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
+  React.useEffect(() => {
+    if (!isOpen) {
+      setVisibleRecallCount(INITIAL_QUICK_RECALL_LIMIT);
+      setSelectedIndex(0);
+    }
+  }, [isOpen]);
+
+  useClickOutside([containerRef], closeSearchDropdown, isOpen, true);
 
   // Global keyboard shortcut: Ctrl+K / Cmd+K (or '/' when not typing in an input) focuses search
   React.useEffect(() => {
@@ -142,10 +147,16 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({ isLight }) => 
     return spaceResults.slice(0, DEFAULT_SPACE_RESULT_LIMIT);
   }, [spaceResults, activeCategory, showAllSpaces]);
 
+  const visibleRecentItems = React.useMemo(
+    () => recentItems.slice(0, visibleRecallCount),
+    [recentItems, visibleRecallCount]
+  );
+  const hiddenRecallCount = Math.max(0, recentItems.length - visibleRecentItems.length);
+
   // Build flat navigable items list matching the exact rendered rows for ArrowUp / ArrowDown / Enter
   const flatItems = React.useMemo<NavigableSearchResult[]>(() => {
     if (searchWords.length === 0) {
-      return recentItems;
+      return visibleRecentItems;
     }
     const list: NavigableSearchResult[] = [...visibleSpaceResults];
     for (const g of groups) {
@@ -156,7 +167,7 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({ isLight }) => 
       list.push(...visibleGroupItems);
     }
     return list;
-  }, [searchWords.length, recentItems, visibleSpaceResults, groups, expandedGroups]);
+  }, [searchWords.length, visibleRecentItems, visibleSpaceResults, groups, expandedGroups]);
 
   const recordQueryIfPresent = () => {
     if (searchQuery.trim().length >= 2) {
@@ -290,43 +301,13 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({ isLight }) => 
   const showSearchResults = isOpen && searchWords.length > 0;
   let runningFlatIndex = visibleSpaceResults.length - 1;
 
-  const categoryPills: {
-    id: SearchCategory;
-    label: string;
-    count: number;
-    icon: React.ReactNode;
-  }[] = [
+  const categoryPills: { id: SearchCategory; label: string; count: number; icon: React.ReactNode }[] = [
     { id: 'all', label: 'All', count: counts.all, icon: null },
-    {
-      id: 'spaces',
-      label: 'Spaces',
-      count: counts.spaces,
-      icon: <Folder className="w-3 h-3" />,
-    },
-    {
-      id: 'tabs',
-      label: 'Tabs',
-      count: counts.tabs,
-      icon: <Layers className="w-3 h-3" />,
-    },
-    {
-      id: 'notes',
-      label: 'Notes',
-      count: counts.notes,
-      icon: <FileText className="w-3 h-3" />,
-    },
-    {
-      id: 'tasks',
-      label: 'Tasks',
-      count: counts.tasks,
-      icon: <CheckSquare className="w-3 h-3" />,
-    },
-    {
-      id: 'resources',
-      label: 'Resources',
-      count: counts.resources,
-      icon: <Bookmark className="w-3 h-3" />,
-    },
+    { id: 'spaces', label: 'Spaces', count: counts.spaces, icon: <Folder className="w-3 h-3" /> },
+    { id: 'tabs', label: 'Tabs', count: counts.tabs, icon: <Layers className="w-3 h-3" /> },
+    { id: 'notes', label: 'Notes', count: counts.notes, icon: <FileText className="w-3 h-3" /> },
+    { id: 'tasks', label: 'Tasks', count: counts.tasks, icon: <CheckSquare className="w-3 h-3" /> },
+    { id: 'resources', label: 'Resources', count: counts.resources, icon: <Bookmark className="w-3 h-3" /> },
   ];
 
   return (
@@ -394,7 +375,9 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({ isLight }) => 
         >
           <QuickRecallPanel
             recentSearches={recentSearches}
-            recentItems={recentItems}
+            recentItems={visibleRecentItems}
+            hiddenCount={hiddenRecallCount}
+            isExpanded={visibleRecallCount > INITIAL_QUICK_RECALL_LIMIT}
             selectedIndex={selectedIndex}
             isLight={isLight}
             showTabFavicons={showTabFavicons}
@@ -413,6 +396,16 @@ export const GlobalSearchBar: React.FC<GlobalSearchBarProps> = ({ isLight }) => 
             onClearRecentItems={() => {
               setQuickRecallClearedAt(clearQuickRecallHistory());
               setDismissedRecallIds(new Set());
+              setVisibleRecallCount(INITIAL_QUICK_RECALL_LIMIT);
+            }}
+            onSeeMore={() => {
+              setVisibleRecallCount((prev) => prev + QUICK_RECALL_STEP);
+              inputRef.current?.focus();
+            }}
+            onShowLess={() => {
+              setVisibleRecallCount(INITIAL_QUICK_RECALL_LIMIT);
+              setSelectedIndex((idx) => Math.min(idx, INITIAL_QUICK_RECALL_LIMIT - 1));
+              inputRef.current?.focus();
             }}
             onSelectIndex={setSelectedIndex}
             onNavigateToResult={navigateToResult}

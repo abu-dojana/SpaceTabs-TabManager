@@ -180,7 +180,6 @@ const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="
 </svg>`;
 
 const targetDirs = [
-  path.resolve('src/public'),
   path.resolve('public'),
 ];
 

@@ -20,6 +20,10 @@ import {
 
 export type SearchCategory = 'all' | 'spaces' | 'tabs' | 'notes' | 'tasks' | 'resources';
 
+export const INITIAL_QUICK_RECALL_LIMIT = 6;
+export const QUICK_RECALL_STEP = 10;
+export const MAX_QUICK_RECALL_ITEMS = 36;
+
 export interface BaseSearchResultItem {
   id: string;
   type: 'tab' | 'note' | 'task' | 'resource';
@@ -200,7 +204,7 @@ export function useGlobalSearch(
       return { space, isUnsaved, isArchived, spaceName, spaceIcon, sectionName, isCurrentSpace, spaceId };
     };
 
-    // Quick Recall when search box is empty: 6 most recently updated items across active spaces
+    // Quick Recall when search box is empty: up to MAX_QUICK_RECALL_ITEMS most recently active items
     if (searchWords.length === 0) {
       const candidates: SearchResultItem[] = [];
       const isDismissedOrCleared = (id: string, ts: number) =>
@@ -264,12 +268,38 @@ export function useGlobalSearch(
           matchedWords: [],
         });
       }
+      if (allResourceItems && allResourceSections) {
+        const sectionMap = new Map<string, ResourceSection>();
+        for (const sec of allResourceSections) sectionMap.set(sec.id, sec);
+        for (const item of allResourceItems) {
+          const sec = sectionMap.get(item.sectionId);
+          const spaceId = sec?.spaceId || UNSAVED_SPACE_ID;
+          if (spaceId !== UNSAVED_SPACE_ID && !spaceMap.has(spaceId)) continue;
+          const ts = item.updatedAt || item.createdAt || 0;
+          if (isDismissedOrCleared(item.id, ts)) continue;
+          const meta = getSpaceMeta(spaceId);
+          if (meta.isArchived) continue;
+          const realUrl = decodeRealUrl(item.url);
+          candidates.push({
+            id: item.id,
+            type: 'resource',
+            item,
+            realUrl,
+            domain: extractDomain(realUrl),
+            resourceSectionTitle: sec?.title || '',
+            ...meta,
+            score: 0,
+            updatedAt: ts,
+            matchedWords: [],
+          });
+        }
+      }
       candidates.sort((a, b) => b.updatedAt - a.updatedAt);
       return {
         spaceResults: [] as SpaceSearchResultItem[],
         groups: [] as SpaceGroupResult[],
         counts: emptyCounts,
-        recentItems: candidates.slice(0, 6),
+        recentItems: candidates.slice(0, MAX_QUICK_RECALL_ITEMS),
       };
     }
 

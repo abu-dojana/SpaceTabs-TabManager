@@ -37,10 +37,23 @@ export const SearchResultRow: React.FC<SearchResultRowProps> = ({
   onDismiss,
 }) => {
   const highlightTokens = item.matchedWords.length ? item.matchedWords : searchWords;
+  const rowRef = React.useRef<HTMLDivElement>(null);
+  const hoveredRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (isSelected && !hoveredRef.current) {
+      rowRef.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+    hoveredRef.current = false;
+  }, [isSelected]);
 
   return (
     <div
-      onMouseEnter={onMouseEnter}
+      ref={rowRef}
+      onMouseEnter={() => {
+        hoveredRef.current = true;
+        onMouseEnter();
+      }}
       onClick={onClick}
       className={`group flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer transition ${
         isSelected
