@@ -3,16 +3,8 @@ import { type Tab, type Space, type TabGroup } from '@/db/schema';
 import { useFixedPopover } from '@/hooks/useFixedPopover';
 import { formatTabDomain } from '@/utils/urlFilter';
 import {
-  GripVertical,
-  Crosshair,
-  Copy,
-  Check,
-  FolderInput,
-  Trash2,
-  ExternalLink,
-  PanelTopClose,
-  Plus,
-  X,
+  GripVertical, Crosshair, Copy, Check, FolderInput,
+  Trash2, ExternalLink, PanelTopClose, Plus, X, Moon,
 } from 'lucide-react';
 
 interface TabItemProps {
@@ -23,6 +15,7 @@ interface TabItemProps {
   isDragging: boolean;
   isOpenInThisWindow: boolean;
   isOpenInOtherWindow: boolean;
+  isSleeping?: boolean;
   showDomain?: boolean;
   copiedId: string | null;
   spaces?: Space[];
@@ -62,6 +55,7 @@ export const TabItem: React.FC<TabItemProps> = ({
   isDragging,
   isOpenInThisWindow,
   isOpenInOtherWindow,
+  isSleeping = false,
   showDomain = true,
   copiedId,
   spaces,
@@ -138,7 +132,11 @@ export const TabItem: React.FC<TabItemProps> = ({
           className="cursor-pointer flex-shrink-0"
         />
 
-        <div className="w-4 h-4 flex-shrink-0 flex items-center justify-center">
+        <div
+          className={`w-4 h-4 flex-shrink-0 flex items-center justify-center transition-opacity ${
+            isSleeping ? 'opacity-65' : ''
+          }`}
+        >
           {renderFavicon(tab.url, tab.favIconUrl)}
         </div>
 
@@ -156,7 +154,11 @@ export const TabItem: React.FC<TabItemProps> = ({
             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex-shrink-0"
             title="Tab is currently open in this browser window"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span
+              className={`w-1.5 h-1.5 rounded-full bg-emerald-400 ${
+                isSleeping ? 'opacity-50' : 'animate-pulse'
+              }`}
+            />
             This Window
           </span>
         )}
@@ -168,6 +170,16 @@ export const TabItem: React.FC<TabItemProps> = ({
           >
             <ExternalLink className="w-2.5 h-2.5" />
             Another Window
+          </span>
+        )}
+
+        {isSleeping && (
+          <span
+            className="tab-sleeping-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-500/10 text-sky-300 border border-sky-500/20 flex-shrink-0"
+            title="Tab is sleeping in Memory Saver (RAM freed until focused)"
+          >
+            <Moon className="w-2.5 h-2.5" />
+            Sleeping
           </span>
         )}
       </div>

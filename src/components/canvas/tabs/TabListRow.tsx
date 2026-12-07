@@ -33,6 +33,7 @@ interface TabListRowProps {
   resolvedChromeTabId?: number;
   isOpenInThisWindow: boolean;
   isOpenInOtherWindow: boolean;
+  isSleeping?: boolean;
   showDomain?: boolean;
   renderFavicon: (url: string, fav?: string) => React.ReactNode;
   onToggleSelect: () => void;
@@ -68,6 +69,7 @@ export const TabListRow: React.FC<TabListRowProps> = ({
   resolvedChromeTabId,
   isOpenInThisWindow,
   isOpenInOtherWindow,
+  isSleeping = false,
   showDomain = true,
   renderFavicon,
   onToggleSelect,
@@ -89,6 +91,7 @@ export const TabListRow: React.FC<TabListRowProps> = ({
       isDragging={draggingTabId === tab.id}
       isOpenInThisWindow={isOpenInThisWindow}
       isOpenInOtherWindow={isOpenInOtherWindow}
+      isSleeping={isSleeping}
       showDomain={showDomain}
       copiedId={copiedId}
       spaces={spaces}

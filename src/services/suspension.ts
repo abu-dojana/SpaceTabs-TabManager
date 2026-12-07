@@ -20,34 +20,82 @@ const STORAGE_KEY = 'tab_activity_timestamps';
 // In-memory cache for fast O(1) synchronous reads/writes
 let activityCache: Record<number, number> = {};
 let isHydrated = false;
+let hydrationPromise: Promise<Record<number, number>> | null = null;
+const pendingRemovals = new Set<number>();
 let pendingSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
- * Hydrates activityCache from chrome.storage.session
+ * Resets in-memory Service Worker cache state (used in unit tests to simulate MV3 worker restarts).
  */
-async function ensureHydrated(): Promise<Record<number, number>> {
-  if (isHydrated) return activityCache;
-  try {
-    const data = await chrome.storage.session.get(STORAGE_KEY);
-    if (data && data[STORAGE_KEY] && typeof data[STORAGE_KEY] === 'object') {
-      activityCache = { ...data[STORAGE_KEY], ...activityCache };
-    }
-  } catch (err) {
-    console.warn('Failed to hydrate tab activity from session storage:', err);
-  } finally {
-    isHydrated = true;
+export function resetSuspensionCacheForTests() {
+  if (pendingSaveTimer) {
+    clearTimeout(pendingSaveTimer);
+    pendingSaveTimer = null;
   }
-  return activityCache;
+  activityCache = {};
+  isHydrated = false;
+  hydrationPromise = null;
+  pendingRemovals.clear();
+}
+
+function isNonDiscardableUrl(url: string, dashboardUrl: string): boolean {
+  return (
+    url.startsWith(dashboardUrl) ||
+    url.includes('/suspended.html') ||
+    url.startsWith('chrome://') ||
+    url.startsWith('about:') ||
+    url.startsWith('edge://') ||
+    url.startsWith('brave://') ||
+    url.startsWith('chrome-extension://')
+  );
 }
 
 /**
- * Persists activityCache to chrome.storage.session with debouncing
+ * Hydrates activityCache from chrome.storage.session (single-flight, preserving pre-hydration edits)
+ */
+async function ensureHydrated(): Promise<Record<number, number>> {
+  if (isHydrated) return activityCache;
+  if (hydrationPromise) return hydrationPromise;
+
+  hydrationPromise = (async () => {
+    try {
+      const data = await chrome.storage.session.get(STORAGE_KEY);
+      const stored = data?.[STORAGE_KEY];
+      if (stored && typeof stored === 'object') {
+        const merged: Record<number, number> = { ...stored };
+        for (const [key, ts] of Object.entries(activityCache)) {
+          const numKey = Number(key);
+          const prev = merged[numKey];
+          merged[numKey] = typeof prev === 'number' ? Math.max(prev, ts) : ts;
+        }
+        activityCache = merged;
+      }
+      for (const removedId of pendingRemovals) {
+        delete activityCache[removedId];
+      }
+      pendingRemovals.clear();
+    } catch (err) {
+      console.warn('Failed to hydrate tab activity from session storage:', err);
+    } finally {
+      isHydrated = true;
+      hydrationPromise = null;
+    }
+    return activityCache;
+  })();
+
+  return hydrationPromise;
+}
+
+/**
+ * Persists activityCache to chrome.storage.session with debouncing, hydrating first on cold SW wakeups
  */
 function schedulePersist() {
   if (pendingSaveTimer) clearTimeout(pendingSaveTimer);
   pendingSaveTimer = setTimeout(async () => {
+    pendingSaveTimer = null;
     try {
-      await chrome.storage.session.set({ [STORAGE_KEY]: activityCache });
+      await ensureHydrated();
+      await chrome.storage.session.set({ [STORAGE_KEY]: { ...activityCache } });
     } catch {
       // Ignored if session storage unavailable or extension reloading
     }
@@ -59,6 +107,7 @@ function schedulePersist() {
  */
 export function recordTabActivity(tabId: number) {
   if (!tabId || tabId <= 0) return;
+  pendingRemovals.delete(tabId);
   activityCache[tabId] = Date.now();
   schedulePersist();
 }
@@ -67,8 +116,11 @@ export function recordTabActivity(tabId: number) {
  * Removes tab from activity map on close
  */
 export function forgetTabActivity(tabId: number) {
-  if (!tabId) return;
+  if (!tabId || tabId <= 0) return;
   delete activityCache[tabId];
+  if (!isHydrated) {
+    pendingRemovals.add(tabId);
+  }
   schedulePersist();
 }
 
@@ -105,19 +157,8 @@ export async function discardInactiveTabs(maxIdleMinutes: number = DEFAULT_IDLE_
       // Safety check: Never discard active tabs in any window
       if (activeTabIds.has(tab.id)) continue;
 
-      // Safety check: Never discard pinned tabs or dashboard or suspended placeholders
-      if (tab.pinned || tab.url.startsWith(dashboardUrl) || tab.url.includes('/suspended.html')) {
-        continue;
-      }
-
-      // Safety check: Skip internal system URLs
-      if (
-        tab.url.startsWith('chrome://') ||
-        tab.url.startsWith('about:') ||
-        tab.url.startsWith('edge://') ||
-        tab.url.startsWith('brave://') ||
-        tab.url.startsWith('chrome-extension://')
-      ) {
+      // Safety check: Never discard pinned, dashboard, suspended, or internal system URLs
+      if (tab.pinned || isNonDiscardableUrl(tab.url, dashboardUrl)) {
         continue;
       }
 
@@ -184,13 +225,15 @@ export async function discardAllInactiveTabsInWindow(windowId: number) {
 
     for (const tab of tabs) {
       if (!tab.id || !tab.url) continue;
-      if (tab.url.startsWith(dashboardUrl) || tab.url.includes('/suspended.html')) {
+      if (tab.pinned || isNonDiscardableUrl(tab.url, dashboardUrl)) {
         continue;
       }
 
       try {
         const discarded = await chrome.tabs.discard(tab.id);
         if (discarded?.id && discarded.id !== tab.id) {
+          forgetTabActivity(tab.id);
+          recordTabActivity(discarded.id);
           const records = await db.tabs.where('chromeTabId').equals(tab.id).toArray();
           for (const r of records) {
             await db.tabs.update(r.id, { chromeTabId: discarded.id, updatedAt: Date.now() });

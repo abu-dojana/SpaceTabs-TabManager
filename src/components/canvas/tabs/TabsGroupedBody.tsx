@@ -23,6 +23,7 @@ interface TabsGroupedBodyProps {
     resolvedChromeTabId?: number;
     isOpenInThisWindow: boolean;
     isOpenInOtherWindow: boolean;
+    isSleeping: boolean;
   };
   renderTabRow: (
     tab: Tab,

@@ -12,7 +12,7 @@ import {
   updateSyncMeta,
   setTombstones,
 } from './storage';
-import { setSyncStatus } from './status';
+import { setSyncStatus, recordSyncSuccess, recordSyncFailure } from './status';
 import { runWithAuthRetry } from './auth';
 import {
   ensureDriveFolder,
@@ -24,13 +24,7 @@ import {
 import { buildLocalExport, mergeRemoteAndLocal } from './merge';
 import { computeExportHash } from './hash';
 import { clearSoonSyncAlarm } from './alarm';
-import {
-  AuthExpiredError,
-  SYNC_OPERATION_TIMEOUT_MS,
-  computeBackoffDelayMs,
-  isRateLimitOrServerError,
-  withTimeout,
-} from './http';
+import { SYNC_OPERATION_TIMEOUT_MS, withTimeout } from './http';
 import { type SyncTrigger } from './types';
 
 export interface SyncNowOptions {
@@ -63,50 +57,6 @@ async function rebindOrphanedWindowsAfterSync(): Promise<void> {
   }
 }
 
-async function recordSyncSuccess(fields: {
-  lastSyncTime: number;
-  lastCheckedAt: number;
-  folderId?: string;
-  folderUrl?: string;
-  fileId: string;
-  remoteMd5?: string;
-  lastUploadedHash?: string;
-}): Promise<void> {
-  await updateSyncMeta({
-    ...fields,
-    lastError: null,
-    authExpired: false,
-    syncState: 'synced',
-    syncStartedAt: undefined,
-    failureCount: undefined,
-    nextAttemptAt: undefined,
-  });
-}
-
-async function recordSyncFailure(err: unknown, interactive: boolean): Promise<string> {
-  const errorMsg = (err as Error)?.message || 'Sync failed';
-
-  if (err instanceof AuthExpiredError) {
-    await setSyncStatus('error', errorMsg, { authExpired: true });
-    return errorMsg;
-  }
-
-  if (!interactive && isRateLimitOrServerError(err)) {
-    const meta = await getSyncMeta();
-    const failureCount = (meta.failureCount ?? 0) + 1;
-    const backoffMs = computeBackoffDelayMs(failureCount);
-    await setSyncStatus('error', errorMsg, {
-      authExpired: false,
-      failureCount,
-      nextAttemptAt: Date.now() + backoffMs,
-    });
-    return errorMsg;
-  }
-
-  await setSyncStatus('error', errorMsg, { authExpired: false });
-  return errorMsg;
-}
-
 /**
  * Quota-aware Bi-directional Sync:
  * - Fast-paths idle ticks via a single 5-unit metadata check (0 downloads, 0 uploads, 0 revisions).
@@ -135,7 +85,9 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<{
       return { success: false, message: 'Sync deferred due to Google Drive rate-limit backoff.' };
     }
 
-    await setSyncStatus('syncing');
+    if (options.trigger !== 'close') {
+      await setSyncStatus('syncing');
+    }
 
     try {
       const outcome = await withTimeout(
@@ -276,7 +228,7 @@ export async function syncNow(options: SyncNowOptions = {}): Promise<{
         },
       };
     } catch (err: unknown) {
-      const errorMsg = await recordSyncFailure(err, interactive);
+      const errorMsg = await recordSyncFailure(err, interactive, options.trigger);
       return { success: false, message: errorMsg };
     }
   });

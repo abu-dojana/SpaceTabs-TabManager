@@ -16,10 +16,20 @@ export type DarkPalette =
   | 'forest'
   | 'purplespace';
 export type LightPalette = 'snow' | 'zinc' | 'sky' | 'mint' | 'sakura' | 'serenity';
+export type ChatAutoReturnSeconds = 0 | 15 | 30 | 60 | 120;
+
+export const VALID_CHAT_AUTO_RETURN_SECONDS: readonly ChatAutoReturnSeconds[] = [
+  15,
+  30,
+  60,
+  120,
+  0,
+];
 
 export interface UserSettings {
   autoSuspendEnabled: boolean;
   idleThresholdMinutes: number;
+  chatAutoReturnSeconds: ChatAutoReturnSeconds;
   defaultOpenInNewWindow: boolean;
   discardOnSpaceSwitch: boolean;
   showTabFavicons: boolean;
@@ -41,6 +51,7 @@ export interface UserSettings {
 export const DEFAULT_SETTINGS: UserSettings = {
   autoSuspendEnabled: true,
   idleThresholdMinutes: 15,
+  chatAutoReturnSeconds: 30,
   defaultOpenInNewWindow: false,
   discardOnSpaceSwitch: true,
   showTabFavicons: true,
@@ -91,6 +102,9 @@ export async function getUserSettings(): Promise<UserSettings> {
       }
       if (typeof merged.showTabDomain !== 'boolean') {
         merged.showTabDomain = true;
+      }
+      if (!VALID_CHAT_AUTO_RETURN_SECONDS.includes(merged.chatAutoReturnSeconds)) {
+        merged.chatAutoReturnSeconds = 30;
       }
       return merged;
     }

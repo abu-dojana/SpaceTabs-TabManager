@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installChromeMock } from './setupChromeMock';
 import {
   DRIVE_SYNC_ALARM,
@@ -10,11 +10,18 @@ import {
   setupDriveSyncAlarm,
 } from '@/services/driveSync/alarm';
 import {
+  getSyncMeta,
   setGoogleProfile,
   updateCloudSyncSettings,
   updateSyncMeta,
 } from '@/services/driveSync/storage';
-import { getDriveSyncInfo, setSyncStatus } from '@/services/driveSync/status';
+import {
+  getDriveSyncInfo,
+  reconcileOrphanedSyncState,
+  setSyncStatus,
+  subscribeSyncStatus,
+} from '@/services/driveSync/status';
+import { SYNC_LOCK_NAME } from '@/services/driveSync/lock';
 
 describe('alarm scheduling & cross-context status', () => {
   let env: ReturnType<typeof installChromeMock>;
@@ -98,5 +105,82 @@ describe('alarm scheduling & cross-context status', () => {
     expect(errInfo.status).toBe('error');
     expect(errInfo.authExpired).toBe(true);
     expect(errInfo.lastSyncError).toBe('Session expired');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('heals orphaned syncing state immediately on extension reload when Web Locks shows 0 held locks while preserving active locks', async () => {
+    let heldLocks: { name: string }[] = [{ name: SYNC_LOCK_NAME }];
+    Object.defineProperty(globalThis, 'navigator', {
+      value: {
+        onLine: true,
+        locks: {
+          query: async () => ({ held: heldLocks, pending: [] }),
+        },
+      },
+      configurable: true,
+    });
+
+    await updateSyncMeta({
+      syncState: 'syncing',
+      syncStartedAt: Date.now() - 500,
+      lastSyncTime: Date.now() - 60_000,
+    });
+
+    // While 'spacetabs-sync' lock IS actively held, immediate boot check must NOT clear 'syncing'
+    const whileActive = await reconcileOrphanedSyncState({ immediate: true });
+    expect(whileActive.healed).toBe(false);
+    expect((await getDriveSyncInfo()).status).toBe('syncing');
+
+    // Simulate Service Worker killed on extension reload -> Chromium releases all locks immediately
+    heldLocks = [];
+    const afterReload = await reconcileOrphanedSyncState({ immediate: true });
+    expect(afterReload.healed).toBe(true);
+    expect((await getSyncMeta()).syncState).toBe('synced');
+    expect((await getSyncMeta()).syncStartedAt).toBeUndefined();
+    expect((await getDriveSyncInfo()).status).toBe('synced');
+  });
+
+  it('auto-recovers stuck UI via subscribeSyncStatus watchdog timer even when zero storage events fire', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const startTs = new Date('2026-12-06T21:00:00Z').getTime();
+    vi.setSystemTime(startTs);
+
+    Object.defineProperty(globalThis, 'navigator', {
+      value: {
+        onLine: true,
+        locks: {
+          query: async () => ({ held: [], pending: [] }),
+        },
+      },
+      configurable: true,
+    });
+
+    // Sync started 200ms ago (inside 1.5s grace window on initial mount), then worker died silently
+    await updateSyncMeta({
+      syncState: 'syncing',
+      syncStartedAt: startTs - 200,
+      lastSyncTime: startTs - 30_000,
+    });
+
+    const observedStatuses: string[] = [];
+    const unsub = subscribeSyncStatus((info) => {
+      observedStatuses.push(info.status);
+    });
+
+    try {
+      await vi.advanceTimersByTimeAsync(50);
+      expect(observedStatuses[0]).toBe('syncing');
+
+      // Advance past the 2s watchdog with ZERO external storage writes -> must self-heal to 'synced'!
+      await vi.advanceTimersByTimeAsync(2200);
+      expect(observedStatuses[observedStatuses.length - 1]).toBe('synced');
+      expect((await getSyncMeta()).syncState).toBe('synced');
+    } finally {
+      unsub();
+    }
   });
 });

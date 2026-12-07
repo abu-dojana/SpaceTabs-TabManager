@@ -20,7 +20,6 @@ export default defineConfig({
       'storage',
       'identity',
       'alarms',
-      'commands',
       'favicon',
     ],
     host_permissions: ['https://www.googleapis.com/*'],

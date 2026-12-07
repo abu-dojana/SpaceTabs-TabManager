@@ -339,4 +339,32 @@ describe('syncNow quota-aware md5Checksum flow & close flush', () => {
       fetchWithTimeout('https://www.googleapis.com/drive/v3/files', {}, 40)
     ).rejects.toThrow(/timed out/i);
   });
+
+  it('quietly restores synced state without persisting a false lastError when close-time flush is aborted by browser shutdown', async () => {
+    await db.spaces.add({
+      id: 'sp-close',
+      name: 'Dirty On Close',
+      order: 0,
+      createdAt: 100,
+      updatedAt: 100,
+      isArchived: false,
+    });
+    await updateSyncMeta({
+      folderId: 'folder-1',
+      fileId: 'file-1',
+      remoteMd5: 'md5-prev',
+      lastUploadedHash: 'outdated-hash',
+      lastSyncTime: 5000,
+      syncState: 'synced',
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await flushUnsyncedOnClose();
+
+    const meta = await getSyncMeta();
+    expect(meta.syncState).toBe('synced');
+    expect(meta.syncStartedAt).toBeUndefined();
+    expect(meta.lastError).toBeNull();
+  });
 });

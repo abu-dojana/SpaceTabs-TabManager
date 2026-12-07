@@ -50,8 +50,11 @@ export const ContactTab: React.FC<ContactTabProps> = ({ isLight, onCopyBkash }) 
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <img
-            src="/developer-pfp.png"
+            src="/developer-pfp.webp"
             alt="Abu Dojana Tahmid"
+            width={56}
+            height={56}
+            decoding="async"
             className="w-14 h-14 rounded-2xl object-cover border-2 border-indigo-500/40 shadow-lg shadow-indigo-500/20 flex-shrink-0"
           />
           <div className="flex-1 min-w-0">

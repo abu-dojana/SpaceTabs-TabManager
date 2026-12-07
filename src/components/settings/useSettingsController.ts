@@ -14,6 +14,7 @@ import {
   type UserSettings,
   type DarkPalette,
   type LightPalette,
+  type ChatAutoReturnSeconds,
   DEFAULT_SETTINGS,
 } from '@/services/settings';
 import {
@@ -208,6 +209,18 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
     const updated = await updateUserSettings({ idleThresholdMinutes: minutes });
     setSettings(updated);
     showToast(`Idle threshold set to ${minutes}m`);
+  };
+
+  const handleSelectChatAutoReturn = async (seconds: ChatAutoReturnSeconds) => {
+    const updated = await updateUserSettings({ chatAutoReturnSeconds: seconds });
+    setSettings(updated);
+    const label =
+      seconds === 0
+        ? 'disabled'
+        : seconds < 60
+        ? `${seconds}s`
+        : `${seconds / 60} min`;
+    showToast(seconds === 0 ? 'Chat auto-return disabled' : `Chat auto-return set to ${label}`);
   };
 
   const handleSidebarThemeChange = async (theme: 'dark' | 'light') => {
@@ -445,6 +458,7 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
     resourcesCount,
     handleToggle,
     handleSelectThreshold,
+    handleSelectChatAutoReturn,
     handleSidebarThemeChange,
     handleSidebarWidthChange,
     handleRightPanelWidthChange,

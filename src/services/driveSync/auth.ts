@@ -7,6 +7,7 @@ import {
   updateCloudSyncSettings,
 } from './storage';
 import { setSyncStatus } from './status';
+import { withSignInLock } from './lock';
 import {
   DRIVE_SYNC_ALARM,
   DRIVE_SYNC_SOON_ALARM,
@@ -346,54 +347,56 @@ async function launchCustomOAuthFlow(clientId: string, interactive: boolean): Pr
 export async function signInWithGoogle(
   interactive = true
 ): Promise<{ success: boolean; profile?: GoogleUserProfile; error?: string }> {
-  try {
-    await setSyncStatus('syncing');
-    const token = await getAuthToken(interactive);
-
-    let profile: GoogleUserProfile = {
-      id: 'google_user',
-      email: 'Google Account',
-      name: 'Google User',
-      connectedAt: Date.now(),
-    };
-
+  return withSignInLock(async () => {
     try {
-      const response = await fetchWithTimeout(
-        'https://www.googleapis.com/oauth2/v2/userinfo',
-        { headers: { Authorization: `Bearer ${token}` } },
-        15_000
-      );
-      if (response.ok) {
-        const data = await response.json();
-        profile = {
-          id: data.id || profile.id,
-          email: data.email || profile.email,
-          name: data.name || data.email?.split('@')[0] || profile.name,
-          picture: data.picture,
-          connectedAt: Date.now(),
-        };
+      await setSyncStatus('syncing');
+      const token = await getAuthToken(interactive);
+
+      let profile: GoogleUserProfile = {
+        id: 'google_user',
+        email: 'Google Account',
+        name: 'Google User',
+        connectedAt: Date.now(),
+      };
+
+      try {
+        const response = await fetchWithTimeout(
+          'https://www.googleapis.com/oauth2/v2/userinfo',
+          { headers: { Authorization: `Bearer ${token}` } },
+          15_000
+        );
+        if (response.ok) {
+          const data = await response.json();
+          profile = {
+            id: data.id || profile.id,
+            email: data.email || profile.email,
+            name: data.name || data.email?.split('@')[0] || profile.name,
+            picture: data.picture,
+            connectedAt: Date.now(),
+          };
+        }
+      } catch (e) {
+        console.warn('Could not fetch userinfo, using fallback profile info:', e);
       }
-    } catch (e) {
-      console.warn('Could not fetch userinfo, using fallback profile info:', e);
+
+      await setGoogleProfile(profile);
+      const updatedSettings = await updateCloudSyncSettings({ enabled: true });
+      await ensureDriveSyncAlarm({
+        force: true,
+        intervalMinutes: updatedSettings.syncIntervalMinutes,
+      });
+
+      await syncNow({ interactive: false, trigger: 'signin' }).catch((e) =>
+        console.warn('Initial Drive sync error:', e)
+      );
+
+      return { success: true, profile };
+    } catch (err: any) {
+      const errorMsg = err?.message || 'Google sign-in failed';
+      await setSyncStatus('error', errorMsg);
+      return { success: false, error: errorMsg };
     }
-
-    await setGoogleProfile(profile);
-    const updatedSettings = await updateCloudSyncSettings({ enabled: true });
-    await ensureDriveSyncAlarm({
-      force: true,
-      intervalMinutes: updatedSettings.syncIntervalMinutes,
-    });
-
-    await syncNow({ interactive: false, trigger: 'signin' }).catch((e) =>
-      console.warn('Initial Drive sync error:', e)
-    );
-
-    return { success: true, profile };
-  } catch (err: any) {
-    const errorMsg = err?.message || 'Google sign-in failed';
-    await setSyncStatus('error', errorMsg);
-    return { success: false, error: errorMsg };
-  }
+  });
 }
 
 /**

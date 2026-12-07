@@ -1,21 +1,34 @@
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
-import { type UserSettings } from '@/services/settings';
+import { type ChatAutoReturnSeconds, type UserSettings } from '@/services/settings';
 import { ToggleRow } from '../ui/ToggleRow';
 
 interface GeneralTabProps {
   settings: UserSettings;
   isLight: boolean;
   onToggle: (key: keyof UserSettings) => void;
+  onSelectChatAutoReturn: (seconds: ChatAutoReturnSeconds) => void;
   onRestoreAllSuspended?: () => void;
 }
+
+const CHAT_AUTO_RETURN_OPTIONS: { value: ChatAutoReturnSeconds; label: string; summary: string }[] = [
+  { value: 15, label: '15s', summary: '15 seconds' },
+  { value: 30, label: '30s', summary: '30 seconds' },
+  { value: 60, label: '1 min', summary: '1 minute' },
+  { value: 120, label: '2 min', summary: '2 minutes' },
+  { value: 0, label: 'Never', summary: 'Never' },
+];
 
 export const GeneralTab: React.FC<GeneralTabProps> = ({
   settings,
   isLight,
   onToggle,
+  onSelectChatAutoReturn,
   onRestoreAllSuspended,
 }) => {
+  const activeChatReturn =
+    CHAT_AUTO_RETURN_OPTIONS.find((o) => o.value === settings.chatAutoReturnSeconds) ??
+    CHAT_AUTO_RETURN_OPTIONS[1];
   return (
     <div className="space-y-6 animate-in fade-in duration-100">
       <div>
@@ -50,6 +63,42 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
             onToggle={() => onToggle('searchInArchive')}
             isLight={isLight}
           />
+
+          <div
+            className={`p-4 rounded-xl border ${
+              isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/60 border-slate-800'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className={`font-semibold text-xs ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                Auto-Return from Chat to Tabs
+              </span>
+              <span className="font-mono text-blue-500 text-xs font-bold">
+                {activeChatReturn.summary}
+              </span>
+            </div>
+            <p className={`text-[11px] mb-3 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+              When the Chat tab remains idle for 15s with no clicks, start a countdown on the Back to Tabs button to switch back automatically.
+            </p>
+            <div className="grid grid-cols-5 gap-2">
+              {CHAT_AUTO_RETURN_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => onSelectChatAutoReturn(opt.value)}
+                  className={`py-2 px-2.5 rounded-lg text-xs font-bold transition border cursor-pointer ${
+                    settings.chatAutoReturnSeconds === opt.value
+                      ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
+                      : isLight
+                      ? 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300 shadow-sm'
+                      : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {onRestoreAllSuspended && (
             <div

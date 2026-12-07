@@ -250,6 +250,7 @@ export const TabsView: React.FC = () => {
         resolvedChromeTabId={live.resolvedChromeTabId}
         isOpenInThisWindow={live.isOpenInThisWindow}
         isOpenInOtherWindow={live.isOpenInOtherWindow}
+        isSleeping={live.isSleeping}
         showDomain={isDomainVisible}
         renderFavicon={renderFavicon}
         onToggleSelect={() => toggleSelectTab(tab.id)}

@@ -3,12 +3,25 @@ import { type Tab } from '@/db/schema';
 import { getHostWindowId } from '@/utils/chromeWindow';
 import { decodeRealUrl, isSystemOrExtensionUrl } from '@/utils/urlFilter';
 
+interface LiveTabEntry {
+  windowId: number;
+  isSleeping: boolean;
+}
+
+function isBrowserTabSleeping(bt: chrome.tabs.Tab): boolean {
+  return Boolean(
+    bt.discarded ||
+    bt.url?.includes('/suspended.html') ||
+    bt.pendingUrl?.includes('/suspended.html')
+  );
+}
+
 /**
  * Tracks all open Chrome tabs across windows and resolves the host window ID of this dashboard.
  */
 export function useLiveBrowserTabs(allSpaceTabs?: Tab[]) {
   const [currentWindowId, setCurrentWindowId] = React.useState<number | null>(null);
-  const [liveTabsMap, setLiveTabsMap] = React.useState<Map<number, number>>(new Map());
+  const [liveTabsMap, setLiveTabsMap] = React.useState<Map<number, LiveTabEntry>>(new Map());
   const [allLiveTabsList, setAllLiveTabsList] = React.useState<chrome.tabs.Tab[]>([]);
 
   React.useEffect(() => {
@@ -25,10 +38,13 @@ export function useLiveBrowserTabs(allSpaceTabs?: Tab[]) {
     const refreshLiveTabs = async () => {
       try {
         const all = await chrome.tabs.query({});
-        const map = new Map<number, number>();
+        const map = new Map<number, LiveTabEntry>();
         for (const t of all) {
           if (t.id && t.windowId) {
-            map.set(t.id, t.windowId);
+            map.set(t.id, {
+              windowId: t.windowId,
+              isSleeping: isBrowserTabSleeping(t),
+            });
           }
         }
         if (isMounted) {
@@ -54,6 +70,7 @@ export function useLiveBrowserTabs(allSpaceTabs?: Tab[]) {
     chrome.tabs.onActivated.addListener(onEvent);
     chrome.tabs.onAttached?.addListener(onEvent);
     chrome.tabs.onDetached?.addListener(onEvent);
+    chrome.tabs.onReplaced?.addListener(onEvent);
 
     return () => {
       isMounted = false;
@@ -64,6 +81,7 @@ export function useLiveBrowserTabs(allSpaceTabs?: Tab[]) {
       chrome.tabs.onActivated.removeListener(onEvent);
       chrome.tabs.onAttached?.removeListener(onEvent);
       chrome.tabs.onDetached?.removeListener(onEvent);
+      chrome.tabs.onReplaced?.removeListener(onEvent);
     };
   }, []);
 
@@ -80,7 +98,9 @@ export function useLiveBrowserTabs(allSpaceTabs?: Tab[]) {
   const resolveTabLiveState = React.useCallback(
     (tab: Tab) => {
       let resolvedChromeTabId = tab.chromeTabId;
-      let liveWindowId = tab.chromeTabId ? liveTabsMap.get(tab.chromeTabId) : undefined;
+      const liveEntry = tab.chromeTabId ? liveTabsMap.get(tab.chromeTabId) : undefined;
+      let liveWindowId = liveEntry?.windowId;
+      let sleeping = Boolean(liveEntry?.isSleeping);
 
       if (
         liveWindowId === undefined &&
@@ -100,12 +120,14 @@ export function useLiveBrowserTabs(allSpaceTabs?: Tab[]) {
         if (match && match.windowId) {
           liveWindowId = match.windowId;
           resolvedChromeTabId = match.id;
+          sleeping = isBrowserTabSleeping(match);
         }
       }
       return {
         resolvedChromeTabId,
         isOpenInThisWindow: liveWindowId !== undefined && liveWindowId === currentWindowId,
         isOpenInOtherWindow: liveWindowId !== undefined && liveWindowId !== currentWindowId,
+        isSleeping: liveWindowId !== undefined && sleeping,
       };
     },
     [liveTabsMap, allLiveTabsList, claimedChromeTabIds, currentWindowId]

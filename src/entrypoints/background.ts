@@ -29,6 +29,7 @@ import {
   DRIVE_SYNC_SOON_ALARM,
   ensureDriveSyncAlarm,
   flushUnsyncedOnClose,
+  reconcileOrphanedSyncState,
   syncNow,
   getCloudSyncSettings,
   getGoogleProfile,
@@ -60,6 +61,31 @@ export default defineBackground(() => {
   const pinnedCheckLocks = new Set<number>();
   const dashboardTabIds = new Map<number, number>();
   let initWindowsPromise: Promise<void> | null = null;
+  let startupSyncDispatched = false;
+
+  async function recoverInterruptedSyncOnBoot() {
+    try {
+      const { healed } = await reconcileOrphanedSyncState({ immediate: true });
+      if (healed && !startupSyncDispatched) {
+        const [syncSettings, profile] = await Promise.all([
+          getCloudSyncSettings(),
+          getGoogleProfile(),
+        ]);
+        if (
+          syncSettings.enabled &&
+          (syncSettings.autoSync || syncSettings.syncOnStartup) &&
+          profile
+        ) {
+          startupSyncDispatched = true;
+          syncNow({ interactive: false, trigger: 'startup' }).catch((e) =>
+            console.warn('[Background] Resumed Drive sync after reload failed:', e)
+          );
+        }
+      }
+    } catch (err) {
+      console.warn('[Background] Failed to reconcile sync state on boot:', err);
+    }
+  }
 
   function isDashboardTab(tab: chrome.tabs.Tab): boolean {
     return Boolean(
@@ -238,8 +264,12 @@ export default defineBackground(() => {
   chrome.runtime.onStartup.addListener(async () => {
     await migrateLegacyUnsavedTabs();
     await setupSuspensionAlarms();
-    const syncSettings = await getCloudSyncSettings();
-    if (syncSettings.enabled && syncSettings.syncOnStartup) {
+    const [syncSettings, profile] = await Promise.all([
+      getCloudSyncSettings(),
+      getGoogleProfile(),
+    ]);
+    if (syncSettings.enabled && syncSettings.syncOnStartup && profile && !startupSyncDispatched) {
+      startupSyncDispatched = true;
       syncNow({ interactive: false, trigger: 'startup' }).catch((e) =>
         console.warn('[Background] Startup Drive sync error:', e)
       );
@@ -249,6 +279,7 @@ export default defineBackground(() => {
   });
 
   chrome.runtime.onInstalled.addListener(async () => {
+    await recoverInterruptedSyncOnBoot();
     await migrateLegacyUnsavedTabs();
     await setupSuspensionAlarms();
     await ensureDriveSyncAlarm();
@@ -532,6 +563,7 @@ export default defineBackground(() => {
   });
 
   // Immediate check on Service Worker startup / load unpacked
+  recoverInterruptedSyncOnBoot();
   ensureDriveSyncAlarm();
   initializeAllWindows();
 });

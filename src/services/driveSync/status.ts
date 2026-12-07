@@ -3,11 +3,14 @@ import {
   type GoogleUserProfile,
   type SyncMeta,
   type SyncStatus,
+  type SyncTrigger,
   STORAGE_KEY_PROFILE,
   STORAGE_KEY_SETTINGS,
   STORAGE_KEY_META,
 } from './types';
 import { getGoogleProfile, getCloudSyncSettings, getSyncMeta, updateSyncMeta } from './storage';
+import { AuthExpiredError, computeBackoffDelayMs, isRateLimitOrServerError } from './http';
+import { hasActiveSyncLock } from './lock';
 
 type StatusCallback = (info: DriveSyncInfo) => void;
 const statusListeners = new Set<StatusCallback>();
@@ -16,7 +19,9 @@ const statusListeners = new Set<StatusCallback>();
  * Exceeds SYNC_OPERATION_TIMEOUT_MS (90s) so if a Service Worker was ever terminated
  * mid-sync by Chromium, the UI automatically recovers instead of staying stuck on 'syncing'.
  */
-const SYNCING_STALE_MS = 2 * 60 * 1000;
+export const SYNCING_STALE_MS = 2 * 60 * 1000;
+export const ORPHAN_LOCK_GRACE_MS = 1_500;
+export const SYNCING_WATCHDOG_MS = 2_000;
 
 export function deriveSyncStatus(
   profile: GoogleUserProfile | null,
@@ -38,14 +43,53 @@ export function deriveSyncStatus(
 }
 
 /**
+ * Detects and heals orphaned `syncState: 'syncing'` metadata left behind in `chrome.storage.local`
+ * when a Service Worker is terminated mid-sync (e.g. extension reload, update, or browser crash).
+ */
+export async function reconcileOrphanedSyncState(options?: {
+  immediate?: boolean;
+}): Promise<{ healed: boolean }> {
+  const meta = await getSyncMeta();
+  if (meta.syncState !== 'syncing') return { healed: false };
+
+  const ageMs =
+    typeof meta.syncStartedAt === 'number' ? Date.now() - meta.syncStartedAt : Infinity;
+  const timedOut = ageMs >= SYNCING_STALE_MS;
+  const lockActive = await hasActiveSyncLock();
+  const lockOrphaned =
+    lockActive === false && (Boolean(options?.immediate) || ageMs >= ORPHAN_LOCK_GRACE_MS);
+
+  if (!timedOut && !lockOrphaned) return { healed: false };
+
+  const restoredState: SyncStatus = meta.lastError
+    ? 'error'
+    : meta.lastSyncTime || meta.lastCheckedAt
+    ? 'synced'
+    : 'idle';
+
+  await updateSyncMeta({
+    syncState: restoredState,
+    syncStartedAt: undefined,
+  });
+  return { healed: true };
+}
+
+/**
  * Returns complete live status info for UI rendering across all extension contexts.
  */
 export async function getDriveSyncInfo(): Promise<DriveSyncInfo> {
-  const [profile, settings, meta] = await Promise.all([
+  let [profile, settings, meta] = await Promise.all([
     getGoogleProfile(),
     getCloudSyncSettings(),
     getSyncMeta(),
   ]);
+
+  if (meta.syncState === 'syncing') {
+    const { healed } = await reconcileOrphanedSyncState();
+    if (healed) {
+      meta = await getSyncMeta();
+    }
+  }
 
   return {
     status: deriveSyncStatus(profile, meta),
@@ -64,8 +108,32 @@ export async function getDriveSyncInfo(): Promise<DriveSyncInfo> {
 }
 
 export function subscribeSyncStatus(cb: StatusCallback): () => void {
-  statusListeners.add(cb);
-  getDriveSyncInfo().then(cb);
+  let active = true;
+  let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearWatchdog = () => {
+    if (watchdogTimer !== null) {
+      clearTimeout(watchdogTimer);
+      watchdogTimer = null;
+    }
+  };
+
+  const deliver: StatusCallback = (info) => {
+    if (!active) return;
+    clearWatchdog();
+    cb(info);
+    if (info.status === 'syncing') {
+      watchdogTimer = setTimeout(() => {
+        watchdogTimer = null;
+        if (active) {
+          getDriveSyncInfo().then(deliver);
+        }
+      }, SYNCING_WATCHDOG_MS);
+    }
+  };
+
+  statusListeners.add(deliver);
+  getDriveSyncInfo().then(deliver);
 
   const handleStorageChange = (
     changes: { [key: string]: chrome.storage.StorageChange },
@@ -77,12 +145,12 @@ export function subscribeSyncStatus(cb: StatusCallback): () => void {
         changes[STORAGE_KEY_SETTINGS] ||
         changes[STORAGE_KEY_META])
     ) {
-      getDriveSyncInfo().then(cb);
+      getDriveSyncInfo().then(deliver);
     }
   };
 
   const handleConnectivityChange = () => {
-    getDriveSyncInfo().then(cb);
+    getDriveSyncInfo().then(deliver);
   };
 
   chrome.storage?.onChanged?.addListener(handleStorageChange);
@@ -92,7 +160,9 @@ export function subscribeSyncStatus(cb: StatusCallback): () => void {
   }
 
   return () => {
-    statusListeners.delete(cb);
+    active = false;
+    clearWatchdog();
+    statusListeners.delete(deliver);
     chrome.storage?.onChanged?.removeListener(handleStorageChange);
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', handleConnectivityChange);
@@ -127,6 +197,68 @@ export async function resetSyncStatus(): Promise<void> {
     lastError: null,
     authExpired: false,
   });
+}
+
+export async function recordSyncSuccess(fields: {
+  lastSyncTime: number;
+  lastCheckedAt: number;
+  folderId?: string;
+  folderUrl?: string;
+  fileId: string;
+  remoteMd5?: string;
+  lastUploadedHash?: string;
+}): Promise<void> {
+  await updateSyncMeta({
+    ...fields,
+    lastError: null,
+    authExpired: false,
+    syncState: 'synced',
+    syncStartedAt: undefined,
+    failureCount: undefined,
+    nextAttemptAt: undefined,
+  });
+}
+
+/**
+ * Records a sync error in persisted metadata. When `trigger === 'close'`, transient network/abort
+ * interruptions caused by Chromium shutting down restore the prior synced/idle state quietly so
+ * reopening the browser does not display a false error badge.
+ */
+export async function recordSyncFailure(
+  err: unknown,
+  interactive: boolean,
+  trigger?: SyncTrigger
+): Promise<string> {
+  const errorMsg = (err as Error)?.message || 'Sync failed';
+
+  if (err instanceof AuthExpiredError) {
+    await setSyncStatus('error', errorMsg, { authExpired: true });
+    return errorMsg;
+  }
+
+  if (!interactive && isRateLimitOrServerError(err)) {
+    const meta = await getSyncMeta();
+    const failureCount = (meta.failureCount ?? 0) + 1;
+    const backoffMs = computeBackoffDelayMs(failureCount);
+    await setSyncStatus('error', errorMsg, {
+      authExpired: false,
+      failureCount,
+      nextAttemptAt: Date.now() + backoffMs,
+    });
+    return errorMsg;
+  }
+
+  if (trigger === 'close') {
+    const meta = await getSyncMeta();
+    await updateSyncMeta({
+      syncState: meta.lastSyncTime || meta.lastCheckedAt ? 'synced' : 'idle',
+      syncStartedAt: undefined,
+    });
+    return errorMsg;
+  }
+
+  await setSyncStatus('error', errorMsg, { authExpired: false });
+  return errorMsg;
 }
 
 export async function notifyStatusChange(): Promise<void> {
