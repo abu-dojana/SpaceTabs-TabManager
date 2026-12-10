@@ -11,6 +11,8 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { getAppVersion } from '@/utils/appVersion';
+import { DEFAULT_ACCENT_COLOR } from '@/services/settings';
+import { getContrastTextColor } from '@/utils/color';
 import { CHANGELOG_RELEASES } from '../data/changelog';
 import { ProductHuntBadge } from '../ui/ProductHuntBadge';
 
@@ -44,6 +46,8 @@ export const AboutTab: React.FC<AboutTabProps> = ({
     }
   }, [scrollTarget]);
 
+  const brandAccent = accentColor || DEFAULT_ACCENT_COLOR;
+
   return (
     <div className="space-y-5 animate-in fade-in duration-100">
       <div
@@ -52,16 +56,17 @@ export const AboutTab: React.FC<AboutTabProps> = ({
         }`}
       >
         <div
-          className="w-14 h-14 rounded-2xl mx-auto mb-3 flex items-center justify-center text-white shadow-xl transition-colors duration-150"
+          className="w-14 h-14 rounded-2xl mx-auto mb-3 flex items-center justify-center shadow-xl transition-colors duration-150"
           style={{
-            backgroundColor: accentColor || '#f43f5e',
-            boxShadow: `0 10px 25px -5px ${accentColor || '#f43f5e'}50`,
+            backgroundColor: brandAccent,
+            boxShadow: `0 10px 25px -5px ${brandAccent}50`,
+            color: getContrastTextColor(brandAccent),
           }}
         >
           <Layers className="w-7 h-7" />
         </div>
         <h3 className={`text-lg font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-          SpaceTabs — Tab Manager
+          SpaceTabs: Tab Manager
         </h3>
         <p className="text-xs text-blue-500 font-mono mt-0.5 font-bold">
           Version {getAppVersion()} • Manifest V3 • GPL-3.0
@@ -113,7 +118,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
         }`}
       >
         <p className={`font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-          SpaceTabs — Tab Manager is a fast, private, and completely free workspace & tab manager.
+          SpaceTabs: Tab Manager is a fast, private, and completely free workspace & tab manager.
         </p>
         <ul className="list-disc pl-5 space-y-2 text-xs">
           <li>

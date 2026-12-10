@@ -112,7 +112,7 @@ export const Header: React.FC = () => {
           : `${firstDomain} + ${activeSpaceTabs.length - 1}`;
       document.title = `${unsavedSummary} — SpaceTabs`;
     } else {
-      document.title = 'SpaceTabs — Tab Manager';
+      document.title = 'SpaceTabs: Tab Manager';
     }
   }, [activeSpaceId, activeSpace, activeSpaceTabs]);
 

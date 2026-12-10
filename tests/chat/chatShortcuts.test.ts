@@ -22,7 +22,8 @@ import {
   computeChatIdleCountdown,
   formatCountdownBadge,
 } from '@/components/canvas/chat/useChatIdleReturn';
-import { DEFAULT_SETTINGS } from '@/services/settings';
+import { DEFAULT_ACCENT_COLOR, DEFAULT_SETTINGS } from '@/services/settings';
+import { getContrastTextColor } from '@/utils/color';
 
 describe('Global Chat, AI & Custom Speed Dial Service, Redirect Matching & Defaults', () => {
   let env: ReturnType<typeof installChromeMock>;
@@ -31,13 +32,23 @@ describe('Global Chat, AI & Custom Speed Dial Service, Redirect Matching & Defau
     env = installChromeMock();
   });
 
-  it('defaults darkPalette to Obsidian Charcoal (obsidian)', () => {
+  it('defaults theme to All Dark + Obsidian Charcoal + Warm Peach with crisp contrast text', () => {
+    expect(DEFAULT_SETTINGS.sidebarTheme).toBe('dark');
+    expect(DEFAULT_SETTINGS.dashboardTheme).toBe('dark');
     expect(DEFAULT_SETTINGS.darkPalette).toBe('obsidian');
+    expect(DEFAULT_SETTINGS.accentColor).toBe('#f5be86');
+    expect(DEFAULT_SETTINGS.accentColor).toBe(DEFAULT_ACCENT_COLOR);
+    expect(getContrastTextColor('#f5be86')).toBe('#18130d');
+    expect(getContrastTextColor('#2563eb')).toBe('#ffffff');
+    expect(getContrastTextColor('#f43f5e')).toBe('#ffffff');
   });
 
-  it('seeds curated presets (with copilot.com), preserves Custom sites on Reset, and migrates legacy copilot.microsoft.com preset', async () => {
+  it('seeds curated presets (with copilot.com, without perplexity), preserves Custom sites on Reset, and migrates legacy stored presets', async () => {
     const initial = await getChatShortcuts();
-    expect(initial.length).toBe(13);
+    expect(initial.length).toBe(12);
+    expect(initial.some((s) => s.id === 'preset-perplexity')).toBe(false);
+    expect(initial.filter((s) => s.category === 'ai').length).toBe(6);
+    expect(initial.filter((s) => s.category === 'messaging').length).toBe(6);
     expect(initial.find((s) => s.id === 'preset-copilot')?.url).toBe('https://copilot.com');
     expect(initial.some((s) => s.title === 'ChatGPT' && s.category === 'ai')).toBe(true);
     expect(initial.some((s) => s.title === 'WhatsApp' && s.category === 'messaging')).toBe(true);
@@ -67,14 +78,15 @@ describe('Global Chat, AI & Custom Speed Dial Service, Redirect Matching & Defau
     expect(updated.title).toBe('YT Music');
     expect(updated.emoji).toBe('🎵');
 
-    // Delete one AI preset, then Reset -> 13 presets come back AND Custom site is preserved!
+    // Delete one AI preset, then Reset -> 12 presets come back AND Custom site is preserved!
     await deleteChatShortcut('preset-grok');
     expect((await getChatShortcuts()).some((s) => s.id === 'preset-grok')).toBe(false);
 
     const restored = await resetDefaultChatShortcuts();
-    expect(restored.length).toBe(14);
+    expect(restored.length).toBe(13);
     expect(restored.some((s) => s.id === customSite.id && s.category === 'custom')).toBe(true);
     expect(restored.some((s) => s.id === 'preset-grok')).toBe(true);
+    expect(restored.some((s) => s.id === 'preset-perplexity')).toBe(false);
 
     // Move custom site across categories and back
     await moveChatShortcutToCategory(customSite.id, 'ai');
@@ -84,15 +96,28 @@ describe('Global Chat, AI & Custom Speed Dial Service, Redirect Matching & Defau
 
     await reorderChatShortcuts(customSite.id, restored[2].id);
     await deleteChatShortcut(customSite.id);
-    expect((await getChatShortcuts()).length).toBe(13);
+    expect((await getChatShortcuts()).length).toBe(12);
 
-    // Verify seamless migration of legacy stored preset-copilot URL
-    const legacyList = (await getChatShortcuts()).map((s) =>
-      s.id === 'preset-copilot' ? { ...s, url: 'https://copilot.microsoft.com' } : s
-    );
+    // Verify seamless migration of legacy stored preset-copilot URL and removal of retired preset-perplexity
+    const legacyList = [
+      ...(await getChatShortcuts()).map((s) =>
+        s.id === 'preset-copilot' ? { ...s, url: 'https://copilot.microsoft.com' } : s
+      ),
+      {
+        id: 'preset-perplexity',
+        title: 'Perplexity',
+        url: 'https://www.perplexity.ai',
+        category: 'ai' as const,
+        order: 99,
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ];
     await env.chromeMock.storage.local.set({ [CHAT_SHORTCUTS_STORAGE_KEY]: legacyList });
     const afterMigration = await getChatShortcuts();
     expect(afterMigration.find((s) => s.id === 'preset-copilot')?.url).toBe('https://copilot.com');
+    expect(afterMigration.some((s) => s.id === 'preset-perplexity')).toBe(false);
+    expect(afterMigration.length).toBe(12);
   });
 
   it('matches Microsoft Copilot redirects (copilot.com, copilot.microsoft.com, cloud.microsoft, SSO) and Custom site aliases accurately', () => {

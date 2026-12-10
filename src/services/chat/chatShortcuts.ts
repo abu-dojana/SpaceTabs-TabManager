@@ -309,17 +309,25 @@ export async function getChatShortcuts(): Promise<ChatShortcut[]> {
     const stored = res?.[CHAT_SHORTCUTS_STORAGE_KEY];
     if (Array.isArray(stored)) {
       let migrated = false;
-      const list = stored.map((item: ChatShortcut) => {
-        if (
-          item.id === 'preset-copilot' &&
-          (item.url === 'https://copilot.microsoft.com' ||
-            item.url === 'https://copilot.microsoft.com/')
-        ) {
-          migrated = true;
-          return { ...item, url: 'https://copilot.com' };
-        }
-        return item;
-      });
+      const list = stored
+        .filter((item: ChatShortcut) => {
+          if (item.id === 'preset-perplexity') {
+            migrated = true;
+            return false;
+          }
+          return true;
+        })
+        .map((item: ChatShortcut) => {
+          if (
+            item.id === 'preset-copilot' &&
+            (item.url === 'https://copilot.microsoft.com' ||
+              item.url === 'https://copilot.microsoft.com/')
+          ) {
+            migrated = true;
+            return { ...item, url: 'https://copilot.com' };
+          }
+          return item;
+        });
       if (migrated) {
         await chrome.storage.local.set({ [CHAT_SHORTCUTS_STORAGE_KEY]: list });
       }
@@ -464,7 +472,7 @@ export async function moveChatShortcutToCategory(
 }
 
 /**
- * Restores the 13 curated AI & Messaging presets while keeping any user-created Custom shortcuts.
+ * Restores the 12 curated AI & Messaging presets while keeping any user-created Custom shortcuts.
  */
 export async function resetDefaultChatShortcuts(): Promise<ChatShortcut[]> {
   return enqueueShortcutMutation(async (current) => {

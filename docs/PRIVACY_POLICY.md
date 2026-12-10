@@ -1,4 +1,4 @@
-# Privacy Policy for SpaceTabs — Tab Manager
+# Privacy Policy for SpaceTabs: Tab Manager
 
 **Last Updated:** November 3, 2026
 

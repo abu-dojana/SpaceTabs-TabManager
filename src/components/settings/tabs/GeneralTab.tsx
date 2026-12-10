@@ -133,8 +133,8 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
         </h3>
         <div className="space-y-3.5">
           <ToggleRow
-            title="Live Green Dot on Active Section"
-            description="Display a blinking green indicator dot on the section containing your currently active space."
+            title="Live Status Dots on Active Sections"
+            description="Display a blinking green dot on this window's active section and a purple dot on sections with spaces open in other windows."
             checked={settings.showSectionActiveDot !== false}
             onToggle={() => onToggle('showSectionActiveDot')}
             isLight={isLight}

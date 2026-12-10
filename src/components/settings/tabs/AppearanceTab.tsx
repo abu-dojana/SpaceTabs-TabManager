@@ -14,7 +14,7 @@ import { ThemeOptionCard } from '../ui/ThemeOptionCard';
 import { ToggleRow } from '../ui/ToggleRow';
 import { ACCENT_PRESETS, DARK_PALETTES, LIGHT_PALETTES } from '../data/themePalettes';
 import { getContrastTextColor } from '@/utils/color';
-import type { DarkPalette, LightPalette } from '@/services/settings';
+import { DEFAULT_ACCENT_COLOR, type DarkPalette, type LightPalette } from '@/services/settings';
 
 interface AppearanceTabProps {
   isLight: boolean;
@@ -248,8 +248,8 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
 
             {onToggleSectionActiveDot && (
               <ToggleRow
-                title="Live Green Dot on Active Section"
-                description="Display a blinking green indicator dot on the section containing your currently active space."
+                title="Live Status Dots on Active Sections"
+                description="Display a blinking green dot on this window's active section and a purple dot on sections with spaces open in other windows."
                 checked={showSectionActiveDot !== false}
                 onToggle={onToggleSectionActiveDot}
                 isLight={isLight}
@@ -382,7 +382,7 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
 
           <div className="flex flex-wrap items-center gap-2.5">
             {ACCENT_PRESETS.map((item) => {
-              const isSelected = (accentColor || '#2563eb').toLowerCase() === item.hex.toLowerCase();
+              const isSelected = (accentColor || DEFAULT_ACCENT_COLOR).toLowerCase() === item.hex.toLowerCase();
               return (
                 <button
                   key={item.hex}
@@ -415,7 +415,7 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
             >
               <input
                 type="color"
-                value={accentColor || '#2563eb'}
+                value={accentColor || DEFAULT_ACCENT_COLOR}
                 onChange={(e) => onAccentColorChange(e.target.value)}
                 className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
               />
@@ -424,7 +424,7 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
                   isLight ? 'text-slate-700' : 'text-slate-300'
                 }`}
               >
-                {accentColor || '#2563eb'}
+                {accentColor || DEFAULT_ACCENT_COLOR}
               </span>
             </div>
           </div>

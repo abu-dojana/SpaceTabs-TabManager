@@ -12,6 +12,28 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: '1.7.1',
+    title:
+      'Version 1.7.1 — Multi-Window Section Purple Dot, Warm Peach Default & UI Polish',
+    items: [
+      {
+        lead: 'Multi-Window Purple Dot on Section Headers:',
+        description:
+          'Sidebar section headers now show a glowing purple indicator dot whenever one or more spaces in that section are open in another browser window—shown alongside the blinking green dot if the same section also contains this window’s active space.',
+      },
+      {
+        lead: 'Warm Peach Default Accent & Brand Icon Contrast Fix:',
+        description:
+          'Set Warm Peach (#f5be86) as the default accent color paired with All Dark + Obsidian Charcoal for fresh installs, and fixed SpaceTabs logo icon contrast across all Light and Dark themes (crisp dark carbon on light accents, crisp white on dark/bold accents).',
+      },
+      {
+        lead: 'Streamlined Chat & AI Speed Dial Presets:',
+        description:
+          'Removed Perplexity from the built-in AI Assistants preset list (balancing 6 AI Assistants and 6 Chats & Messaging presets) with automatic cleanup on update while keeping any manually added shortcuts intact.',
+      },
+    ],
+  },
+  {
     version: '1.7.0',
     title:
       'Version 1.7.0 — Global Chat, AI & Custom Speed Dial, Idle Auto-Return & Expandable Quick Recall',

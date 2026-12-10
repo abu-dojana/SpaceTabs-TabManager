@@ -38,6 +38,7 @@ import { SectionGroup } from './SectionGroup';
 import { ArchiveDrawer } from './ArchiveDrawer';
 import { SidebarFooter } from './SidebarFooter';
 import { SidebarModals } from './SidebarModals';
+import { getOtherWindowSpaceIds, findOtherWindowIdForSpace, getSectionIndicatorState } from './utils/sectionIndicators';
 
 export const Sidebar: React.FC = () => {
   const {
@@ -57,6 +58,10 @@ export const Sidebar: React.FC = () => {
 
   const syncInfo = useDriveSyncInfo();
   const { windowSpaces, currentWindowId } = useWindowSpaces();
+  const otherWindowSpaceIds = React.useMemo(
+    () => getOtherWindowSpaceIds(windowSpaces, currentWindowId),
+    [windowSpaces, currentWindowId]
+  );
   const {
     spaces,
     unsavedSpaces,
@@ -336,13 +341,7 @@ export const Sidebar: React.FC = () => {
   };
 
   const renderSpaceItem = (space: Space, sectionName?: string) => {
-    let otherWindowId: number | null = null;
-    for (const [wId, sId] of windowSpaces.entries()) {
-      if (sId === space.id && wId !== currentWindowId) {
-        otherWindowId = wId;
-        break;
-      }
-    }
+    const otherWindowId = findOtherWindowIdForSpace(windowSpaces, currentWindowId, space.id);
     const isOpenInThisWindow =
       windowSpaces.size > 1 &&
       currentWindowId !== null &&
@@ -498,8 +497,10 @@ export const Sidebar: React.FC = () => {
           </div>
 
           {Array.from(sectionsMap.entries()).map(
-            ([sectionName, sectionSpaces], sectionIdx, entriesArr) => (
-              <SectionGroup
+            ([sectionName, sectionSpaces], sectionIdx, entriesArr) => {
+              const indicator = getSectionIndicatorState(sectionSpaces, activeSpaceId, otherWindowSpaceIds, showSectionActiveDot !== false);
+              return (
+                <SectionGroup
                 key={sectionName}
                 sectionName={sectionName}
                 spaces={sectionSpaces}
@@ -510,10 +511,9 @@ export const Sidebar: React.FC = () => {
                 isSpacesLocked={drag.isSpacesLocked}
                 isFloatingPanelMode={rightFloatingPanel}
                 isSelectedSection={selectedSection === sectionName}
-                hasActiveSpaceInSection={
-                  showSectionActiveDot !== false &&
-                  sectionSpaces.some((s) => s.id === activeSpaceId)
-                }
+                hasActiveSpaceInSection={indicator.hasActiveSpace}
+                hasOtherWindowSpaceInSection={indicator.hasOtherWindowSpace}
+                otherWindowSpaceCount={indicator.otherWindowSpaceCount}
                 isDraggingThisSection={drag.draggedSectionName === sectionName}
                 dropIndicator={
                   drag.dragOverTargetSection === sectionName ? drag.sectionDropPosition : null
@@ -556,7 +556,8 @@ export const Sidebar: React.FC = () => {
                 onMoveSectionDown={() => drag.handleMoveSectionByOffset(sectionName, 1)}
                 renderSpaceItem={renderSpaceItem}
               />
-            )
+              );
+            }
           )}
         </div>
 

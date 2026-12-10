@@ -66,7 +66,7 @@ export const ContactTab: React.FC<ContactTabProps> = ({ isLight, onCopyBkash }) 
                 Creator & Developer
               </span>
               <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-purple-500/15 text-purple-400 border border-purple-500/25">
-                SpaceTabs — Tab Manager
+                SpaceTabs: Tab Manager
               </span>
             </div>
             <p className={`text-xs mt-1 leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>

@@ -5,7 +5,7 @@ export default defineConfig({
   publicDir: '../public',
   modules: ['@wxt-dev/module-react'],
   manifest: {
-    name: 'SpaceTabs — Tab Manager',
+    name: 'SpaceTabs: Tab Manager',
     description: 'Local-first, unlimited tab & workspace manager with Google Drive sync.',
     icons: {
       16: 'icon-16.png',

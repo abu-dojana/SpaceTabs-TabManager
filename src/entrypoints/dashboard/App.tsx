@@ -28,6 +28,7 @@ import {
 } from '@/utils/color';
 import { getHostWindowId } from '@/utils/chromeWindow';
 import { getAppVersion } from '@/utils/appVersion';
+import { DEFAULT_ACCENT_COLOR } from '@/services/settings';
 import { useHydrateUiFromSettings } from '@/hooks/useHydrateUiFromSettings';
 import { PRODUCT_HUNT_URL } from '@/components/settings/ui/ProductHuntBadge';
 import { AlertTriangle, Heart } from 'lucide-react';
@@ -157,7 +158,7 @@ export default function App() {
   }, [setActiveSpaceId]);
 
   const dynamicStyles = React.useMemo(() => {
-    const validAccent = accentColor || '#2563eb';
+    const validAccent = accentColor || DEFAULT_ACCENT_COLOR;
     const accentFg = getContrastTextColor(validAccent);
     const accentOnLight = getReadableAccentOnLight(validAccent);
     const encodedStroke = encodeURIComponent(accentFg);
@@ -228,7 +229,7 @@ export default function App() {
           >
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] opacity-75">
-                SpaceTabs — Tab Manager • Free, Unlimited & Local-First Workspace •
+                SpaceTabs: Tab Manager • Free, Unlimited & Local-First Workspace •
               </span>
               <button
                 onClick={() => setSettingsOpen(true, 'about', 'whats-new')}

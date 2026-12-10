@@ -1,6 +1,8 @@
 import React from 'react';
 import { Layers, RefreshCw } from 'lucide-react';
 import { type DriveSyncInfo } from '@/services/driveSync';
+import { DEFAULT_ACCENT_COLOR } from '@/services/settings';
+import { getContrastTextColor } from '@/utils/color';
 
 interface SidebarBrandHeaderProps {
   accentColor: string;
@@ -13,17 +15,19 @@ export const SidebarBrandHeader: React.FC<SidebarBrandHeaderProps> = ({
   syncInfo,
   onOpenCloudSettings,
 }) => {
+  const brandAccent = accentColor || DEFAULT_ACCENT_COLOR;
   return (
     <div className="p-4 border-b border-slate-800 flex items-center justify-between">
       <div className="flex items-center gap-2.5">
         <div
           className="w-8 h-8 rounded-lg flex items-center justify-center shadow-lg transition-colors duration-150"
           style={{
-            backgroundColor: accentColor || '#f43f5e',
-            boxShadow: `0 4px 14px 0 ${accentColor || '#f43f5e'}40`,
+            backgroundColor: brandAccent,
+            boxShadow: `0 4px 14px 0 ${brandAccent}40`,
+            color: getContrastTextColor(brandAccent),
           }}
         >
-          <Layers className="w-5 h-5 text-white" />
+          <Layers className="w-5 h-5" />
         </div>
         <div>
           <span className="font-bold text-slate-100 tracking-tight text-base">SpaceTabs</span>

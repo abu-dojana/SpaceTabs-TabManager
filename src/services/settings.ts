@@ -48,6 +48,8 @@ export interface UserSettings {
   patreonUrl: string;
 }
 
+export const DEFAULT_ACCENT_COLOR = '#f5be86';
+
 export const DEFAULT_SETTINGS: UserSettings = {
   autoSuspendEnabled: true,
   idleThresholdMinutes: 15,
@@ -59,7 +61,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   groupedTabsOnTop: true,
   sidebarTheme: 'dark',
   dashboardTheme: 'dark',
-  accentColor: '#2563eb',
+  accentColor: DEFAULT_ACCENT_COLOR,
   darkPalette: 'obsidian',
   lightPalette: 'snow',
   sidebarWidth: 260,

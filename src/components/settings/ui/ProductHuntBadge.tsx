@@ -34,11 +34,11 @@ export const ProductHuntBadge: React.FC<ProductHuntBadgeProps> = ({
       target="_blank"
       rel="noopener noreferrer"
       className={`inline-flex items-center justify-center transition-transform hover:scale-[1.02] active:scale-[0.99] ${className}`}
-      title="Find SpaceTabs — Tab Manager on Product Hunt"
+      title="Find SpaceTabs: Tab Manager on Product Hunt"
     >
       {!imgFailed ? (
         <img
-          alt="SpaceTabs — Tab Manager - Local-first, unlimited Chrome tab & workspace manager | Product Hunt"
+          alt="SpaceTabs: Tab Manager - Local-first, unlimited Chrome tab & workspace manager | Product Hunt"
           width={250}
           height={54}
           src={imgSrc}

@@ -24,6 +24,7 @@ import { useSidebarSpaces } from './hooks/useSidebarSpaces';
 import { useSpaceDragReorder } from './hooks/useSpaceDragReorder';
 import { SpaceItem } from './SpaceItem';
 import { SidebarModals } from './SidebarModals';
+import { findOtherWindowIdForSpace } from './utils/sectionIndicators';
 
 export const RightFloatingPanel: React.FC = () => {
   const {
@@ -159,13 +160,7 @@ export const RightFloatingPanel: React.FC = () => {
   };
 
   const renderSpaceItem = (space: Space) => {
-    let otherWindowId: number | null = null;
-    for (const [wId, sId] of windowSpaces.entries()) {
-      if (sId === space.id && wId !== currentWindowId) {
-        otherWindowId = wId;
-        break;
-      }
-    }
+    const otherWindowId = findOtherWindowIdForSpace(windowSpaces, currentWindowId, space.id);
     const isOpenInThisWindow =
       windowSpaces.size > 1 &&
       currentWindowId !== null &&

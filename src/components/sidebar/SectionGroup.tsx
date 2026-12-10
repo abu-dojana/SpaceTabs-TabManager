@@ -25,6 +25,8 @@ interface SectionGroupProps {
   isFloatingPanelMode?: boolean;
   isSelectedSection?: boolean;
   hasActiveSpaceInSection?: boolean;
+  hasOtherWindowSpaceInSection?: boolean;
+  otherWindowSpaceCount?: number;
   isDraggingThisSection?: boolean;
   dropIndicator?: 'before' | 'after' | null;
   canMoveUp?: boolean;
@@ -59,6 +61,8 @@ export const SectionGroup: React.FC<SectionGroupProps> = ({
   isFloatingPanelMode = false,
   isSelectedSection = false,
   hasActiveSpaceInSection = false,
+  hasOtherWindowSpaceInSection = false,
+  otherWindowSpaceCount = 0,
   isDraggingThisSection = false,
   dropIndicator = null,
   canMoveUp = false,
@@ -166,13 +170,29 @@ export const SectionGroup: React.FC<SectionGroupProps> = ({
                 <ChevronDown className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-300 flex-shrink-0" />
               )}
               <span className="truncate">{sectionName}</span>
-              {hasActiveSpaceInSection && (
-                <span
-                  className="relative flex h-2 w-2 flex-shrink-0 ml-0.5"
-                  title="Contains active space"
-                >
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.85)]" />
+              {(hasActiveSpaceInSection || hasOtherWindowSpaceInSection) && (
+                <span className="inline-flex items-center gap-1.5 flex-shrink-0 ml-0.5">
+                  {hasActiveSpaceInSection && (
+                    <span
+                      className="relative flex h-2 w-2 flex-shrink-0"
+                      title="Contains active space in this window"
+                    >
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.85)]" />
+                    </span>
+                  )}
+                  {hasOtherWindowSpaceInSection && (
+                    <span
+                      className="relative flex h-2 w-2 flex-shrink-0"
+                      title={
+                        otherWindowSpaceCount > 1
+                          ? `Contains ${otherWindowSpaceCount} spaces open in other windows`
+                          : 'Contains space open in another window'
+                      }
+                    >
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500 shadow-[0_0_6px_rgba(168,85,247,0.85)]" />
+                    </span>
+                  )}
                 </span>
               )}
             </div>

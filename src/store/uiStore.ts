@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { DarkPalette, LightPalette } from '@/services/settings';
+import { DEFAULT_ACCENT_COLOR, type DarkPalette, type LightPalette } from '@/services/settings';
 
 interface UIState {
   activeSpaceId: string | null;     // null = Unsaved view
@@ -62,7 +62,7 @@ export const useUIStore = create<UIState>((set) => ({
   moveSectionSpaceId: null,
   sidebarTheme: 'dark',
   dashboardTheme: 'dark',
-  accentColor: '#2563eb',
+  accentColor: DEFAULT_ACCENT_COLOR,
   darkPalette: 'obsidian',
   lightPalette: 'snow',
   sidebarWidth: 260,

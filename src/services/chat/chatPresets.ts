@@ -29,12 +29,6 @@ const SEED_PRESETS: SeedPreset[] = [
     category: 'ai',
   },
   { id: 'preset-claude', title: 'Claude', url: 'https://claude.ai/new', category: 'ai' },
-  {
-    id: 'preset-perplexity',
-    title: 'Perplexity',
-    url: 'https://www.perplexity.ai',
-    category: 'ai',
-  },
   { id: 'preset-deepseek', title: 'DeepSeek', url: 'https://chat.deepseek.com', category: 'ai' },
   { id: 'preset-grok', title: 'Grok', url: 'https://grok.com', category: 'ai' },
   {
