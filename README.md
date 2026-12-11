@@ -47,7 +47,7 @@ However, Take care, drink water and exercise. You will not know when you die. pr
 ---
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-dark-emerald.png" alt="SpaceTabs Dashboard - Dark Emerald Theme" width="100%" />
+  <img src="docs/screenshots/dashboard-hero.png" alt="SpaceTabs v1.7.1 Dashboard — Obsidian Charcoal & Warm Peach Default Theme" width="100%" />
 </p>
 
 ---
@@ -57,94 +57,126 @@ However, Take care, drink water and exercise. You will not know when you die. pr
 Modern workflows involve dozens or hundreds of tabs across projects, research sessions, and work streams. Traditional browsers slow to a crawl, eat gigabytes of RAM, and cloud-based tab managers lock your data behind monthly subscriptions.
 
 **SpaceTabs is designed differently:**
-- **Local-First & Unlimited:** Store as many spaces, tabs, notes, and tasks as you need. All data lives in your browser's IndexedDB.
-- **Significantly Lower Memory Usage:** Suspends cold-restored tabs to lightweight placeholders until clicked, with native Chrome `discard()` for idle open tabs.
-- **Private Cloud Backup:** Sync directly with your personal Google Drive account using Google's secure `drive.file` scope across Chrome, Brave, and Chromium browsers. No third-party servers, no middleman databases.
+- **Local-First & Unlimited:** Store as many spaces, tab groups, tabs, notes, tasks, and resources as you need. All data lives locally in your browser's IndexedDB.
+- **In-Canvas Tab Groups & Global Chat/AI Speed Dial:** Cluster tabs into collapsible color-coded groups with 1-click **Group by domain**, and pin your favorite AI assistants, messengers, and custom sites across all Spaces from a unified Speed Dial.
+- **Significantly Lower Memory Usage:** Suspends cold-restored tabs to lightweight placeholders until clicked and uses native Chromium `chrome.tabs.discard()` for idle open tabs—with a clear **Sleeping** badge and 1-click **Close from tab strip (keep saved in Space)**.
+- **Private Cloud Backup & Portable Exports:** Sync directly with your personal Google Drive account using Google's minimal `drive.file` scope across Chrome, Brave, Edge, Vivaldi, and Arc, or export your workspace anytime as JSON or clickable HTML. No third-party servers, no middleman databases.
 
 ---
 
-## 📸 Screenshots & Showcase
+## 📸 Screenshots & Feature Showcase
 
-| Workspace Dashboard (Dark Emerald) | Workspace Dashboard (Split Purple) |
-| :---: | :---: |
-| ![Dark Emerald Theme](docs/screenshots/dashboard-dark-emerald.png) | ![Split Purple Theme](docs/screenshots/dashboard-split-purple.png) |
+### Workspaces, Tab Groups, Search & Speed Dial
 
-| Built-in Markdown Notes Editor | Batch Tab Management |
+| In-Canvas Tab Groups & Contextual Batch Bar | Global Chat, AI & Custom Speed Dial |
 | :---: | :---: |
-| ![Notes Markdown Editor](docs/screenshots/notes-markdown-editor.png) | ![Batch Actions](docs/screenshots/batch-actions.png) |
+| ![In-Canvas Tab Groups & Batch Bar](docs/screenshots/tab-groups-batch-actions.png) | ![Global Chat, AI & Custom Speed Dial](docs/screenshots/chat-ai-speed-dial.png) |
 
-| Appearance & Custom Themes | Google Drive Cloud Sync |
+| Smart Global Search (`Ctrl+K`) with First-Class Spaces | Expandable Quick Recall Panel (`Ctrl+K`) |
 | :---: | :---: |
-| ![Themes](docs/screenshots/settings-appearance.png) | ![Google Drive Sync](docs/screenshots/google-drive-sync.png) |
+| ![Smart Global Search Results](docs/screenshots/global-search-results.png) | ![Expandable Quick Recall Panel](docs/screenshots/quick-recall-panel.png) |
 
-| Crimson Rose Light Theme | Accent Colors & Surface Palettes |
+| Right Floating Panel & Multi-Window Indicators | Resources Hub (Split Mode) |
 | :---: | :---: |
-| ![Crimson Rose Theme](docs/screenshots/dashboard-light-rose.png) | ![Palettes & Accents](docs/screenshots/settings-palettes-accents.png) |
+| ![Right Floating Panel & Multi-Window Indicators](docs/screenshots/right-floating-panel.png) | ![Resources Hub](docs/screenshots/resources-hub.png) |
+
+### Productivity Suite & Atmospheric Themes
+
+| Built-in Markdown Notes Split Editor | Tasks & Live Progress Checklist |
+| :---: | :---: |
+| ![Markdown Notes Split Editor](docs/screenshots/notes-markdown-editor.png) | ![Tasks & Progress Checklist](docs/screenshots/tasks-checklist.png) |
+
+| Sakura Blossom 🌸 Light Theme | Fresh Mint Light Theme |
+| :---: | :---: |
+| ![Sakura Blossom Light Theme](docs/screenshots/theme-sakura-blossom.png) | ![Fresh Mint Light Theme](docs/screenshots/theme-fresh-mint.png) |
+
+### Customization, Memory Saver, Cloud Sync & Local Backups
+
+| Appearance & Independent Layout Controls | 13 Atmospheric Palettes & 11 Accents |
+| :---: | :---: |
+| ![Appearance & Layout Settings](docs/screenshots/settings-appearance.png) | ![Palettes & Accent Colors](docs/screenshots/settings-palettes-accents.png) |
+
+| Chromium Native Memory Saver | Google Drive Cloud Sync |
+| :---: | :---: |
+| ![Memory Saver Settings](docs/screenshots/settings-memory-saver.png) | ![Google Drive Cloud Sync](docs/screenshots/settings-google-drive-sync.png) |
+
+| Local IndexedDB Stats & JSON/HTML Backup | General Behavior & Visual Preferences |
+| :---: | :---: |
+| ![Backup & Data Settings](docs/screenshots/settings-backup-data.png) | ![General Settings & Preferences](docs/screenshots/settings-general.png) |
 
 ---
 
 ## ✨ Features
 
-### 📂 Workspaces & Spaces
-* **Unlimited Spaces:** Create, rename, color-code, and organize project spaces without limits.
-* **Emoji Customization:** Choose custom emojis when creating or renaming spaces to visually identify workspaces at a glance.
-* **Drag-and-Drop Sorting & Locking:** Easily reorder spaces via drag-and-drop, and lock their order with a single click to prevent accidental moves.
-* **Workona-Style Multiple Unsaved Sessions:** Rapidly bucket open tabs into clean local scratchpad sessions with auto-generated domain badges and 1-click Quick-Save to permanent spaces.
-* **Non-Destructive Space Switching:** Switching spaces cleanly stashes current tabs and restores the target space without losing work.
-* **Multi-Window Support & Tab Controls:** Open individual tabs or batches of selected tabs in separate clean windows with 1 click.
-* **Drag-and-Drop Organization:** Drag tabs from the canvas directly onto any Space or the Unsaved bucket in the sidebar.
+### 📂 Workspaces, Sections & Multi-Window Intelligence
+* **Unlimited Spaces & Collapsible Sections:** Create, rename, color-code, archive, and organize project Spaces into custom collapsible Sections with persistent collapsed state across restarts.
+* **Emoji Customization & Drag-and-Drop Locking:** Assign custom emojis when creating or renaming Spaces, reorder Spaces and Sections via drag-and-drop, and lock sidebar ordering with 1 click.
+* **Right Floating Panel:** Optional layout mode keeping Sections compact in the left sidebar while sliding out a dedicated Right Floating Panel (with independent 180px–360px width slider) for Space navigation, creation, and drag-and-drop tab movement.
+* **Multi-Window Live Indicators:** Sidebar section headers display a blinking **green dot** for this window's active section and a glowing **purple dot** whenever a Space in that section is open in another browser window—paired with `This Window` and `Another Window` badges on tabs.
+* **Dynamic Browser Window Titles:** Browser window titles automatically reflect the active saved Space's emoji & name (e.g., `🚀 Product Launch — SpaceTabs`) or Unsaved session domain summary for effortless `Alt+Tab` and taskbar switching.
+* **Workona-Style Multiple Unsaved Sessions:** Bucket open tabs into clean scratchpad sessions with domain summaries, 1-click Quick-Save, persistent Notes/Tasks/Resources, **Open in New Window**, and a quick **Open a New Window** button in the sidebar header.
+* **Non-Destructive Space Switching & Archive Drawer:** Switching Spaces cleanly stashes outgoing tabs and restores the target Space without losing work; Archive completed Spaces and restore them anytime from the bottom Archive drawer.
 
-### ⚡ Smart Memory Saver
-* **Lightweight Cold Restores:** Restoring a space with many tabs loads lightweight dormant placeholders (`suspended.html`) that significantly reduce RAM usage and use zero network bandwidth until focused or clicked.
-* **Native Chrome Memory Discarding:** Automatically unloads memory from idle tabs using `chrome.tabs.discard()`, keeping tabs in place with full titles and favicons.
-* **Configurable Auto-Suspend:** Choose inactivity timeouts (15m, 30m, 1h, 2h) or disable auto-suspension.
-* **Pinned, Active & Audible Tab Protection:** Automatically skips active tabs, pinned tabs, tabs playing audio, and internal browser/extension pages when suspending inactive tabs.
+### 🗂️ In-Canvas Tab Groups & Batch Management
+* **Collapsible Color-Coded Tab Groups:** Create groups (`+ Group`, batch **Group**, or per-tab menu) with 9 color swatches, full-bar click-to-collapse, double-click rename, drag-and-drop tab & group reordering, and 1-click **Open Group** / **Close from Strip**.
+* **1-Click "Group by Domain":** Automatically clusters multi-tab domains into colored groups while keeping single-tab domains in the Ungrouped tray, with a **Keep Grouped Tabs on Top** preference synced to Chrome's live tab strip.
+* **Per-Tab Domain Labels:** Crisp right-aligned website domain labels (`react.dev`, `figma.com`, `arxiv.org`) on every row that swap seamlessly to quick-action buttons on hover (toggleable in Settings).
+* **Overflow-Proof Contextual Batch Bar & Tab Stashing:** Multi-select checkboxes swap the header cleanly into a contextual batch bar with **Group**, **Move to** (existing or on-the-fly new Space), **Open Here**, **New Window**, **Close Strip** (close from Chrome's tab bar to free RAM while keeping tabs saved in your Space), and **Close duplicate tabs**.
 
-### ☁️ Google Drive Cloud Backup & Sync
-* **Direct Cloud Sync:** Bi-directionally sync your spaces, tabs, notes, tasks, and resource bookmarks directly to a dedicated `SpaceTabs_Data` folder in your personal Google Drive.
-* **Universal Browser Support:** Fully compatible with official Google Chrome, Brave, Edge, and other Chromium browsers.
-* **Zero Middleman Servers:** Direct REST API calls from your browser to Google Drive — your data is never sent to third-party tracking servers.
-* **Tombstone-Aware Merge:** Intelligent conflict resolution keeps track of deleted items so spaces deleted on one machine stay deleted across devices.
-* **Manual & Auto-Sync:** Automated background sync plus one-click **Force Push** (overwrite cloud) and **Force Pull** (restore from cloud).
-* **Local JSON Export/Import:** Instant offline backup and restore of your complete workspace.
+### 💬 Global Chat, AI & Custom Speed Dial
+* **Space-Independent Speed Dial (`Global • All Spaces`):** Accessible from the `Chat` tab in any Space, featuring a compact one-line **Custom** bar above side-by-side **AI Assistants (6)** (ChatGPT, Google Gemini, Claude, DeepSeek, Grok, Microsoft Copilot) and **Chats & Messaging (6)** (WhatsApp, Messenger, Telegram, Discord, Slack, Google Messages).
+* **Quiet Pin-to-Strip Workflow:** Click any tile to quietly open and pin it to your browser tab strip across all Spaces; click again to unpin, press `↗` to focus, or `×` to close. Supports drag-and-drop reordering, real website favicons, and cross-domain redirect & SSO awareness.
+* **Back to Tabs & Configurable Idle Auto-Return:** Centered **Back to Tabs** button with an optional idle auto-return countdown (`15s`, `30s`, `1 min`, `2 min`, or `Never` in Settings → General).
 
-### 📋 Space Canvas Tools
-* **Tabs View & In-Canvas Tab Groups:** Search, filter, collapsible color-coded tab groups, 1-click **Group by domain**, multi-select checkboxes, and bulk move/delete/copy URLs.
-* **Distraction-Free Mode:** Toggle web favicons on or off in Settings for a clean, minimalist reading layout.
-* **Resources Hub:** Organize recurring documentation, links, and assets into categorized sections.
-* **Notes:** Built-in markdown notes scratchpad per space with auto-saving, live split-pane preview, and formatting toolbar.
-* **Tasks:** Space checklists with completion states and ordering.
-* **Global Search:** Fast multi-keyword search across all spaces, open tabs, notes, tasks, and resource items.
+### 🔍 Smart Global Search & Expandable Quick Recall (`Ctrl + K` / `/`)
+* **First-Class Space Results & Fuzzy Recall:** Matching Spaces appear at the top with relevance ranking (exact > prefix > whole-word > substring > fuzzy typo match) and semantic site-type recall (search `"sheet"`, `"doc"`, `"colab"`, `"video"`, `"ai"`, `"pdf"` even when absent from titles).
+* **Instant Category Filters & Group Badges:** Filter across `All`, `Spaces`, `Tabs`, `Notes`, `Tasks`, and `Resources`, view colored Tab Group pills inline, toggle **Include Archived Spaces in Search**, and navigate entirely by keyboard (`↑`, `↓`, `Enter`, `Esc`).
+* **Expandable Quick Recall Panel:** Focusing the search bar with an empty query shows **Recent Searches** and progressively expandable **Recently Active** items (up to 36 items with **See more** / **Show less**, per-item dismiss, and clear history).
+
+### 📋 Space Productivity Suite
+* **Live Navigation Counts:** Workspace tabs show live non-zero counts (`Tabs(9)`, `Resources(6)`, `Notes(3)`, `Tasks(6)`) and stay uncluttered when empty.
+* **Resources Hub:** Organize recurring docs, sheets, links, and assets into collapsible sections with 1-click **Add from Open Tabs**, drag-and-drop reordering across sections, and 1-click sorting (A–Z, by domain).
+* **Built-in Markdown Notes Editor:** Lossless auto-saving Markdown scratchpad per Space with **Edit / Split / Preview** modes, formatting toolbar, clickable checklists, drag-and-drop reordering, and sorting (A–Z, Z–A, Recently Updated, Date Created).
+* **Tasks Checklist:** Space-specific checklists with real-time completion progress bar, **All / Active / Completed** filters, due dates, and priority ordering.
+
+### ⚡ Smart Memory Saver & Tab Suspension
+* **Lightweight Cold Restores & Native Discarding:** Restores dormant Space tabs as lightweight placeholders (`suspended.html`) and automatically unloads idle open tabs via Chromium's native `chrome.tabs.discard()`—displaying a subtle **`Sleeping`** badge without losing tab history or position.
+* **Configurable Controls & Clean URL Recovery:** Choose inactivity timeouts (`15m`, `30m`, `1h`, `2h`), trigger **Suspend All Inactive Tabs Now**, or use **Restore All Suspended Tabs to Clean URLs** in Settings → General.
+* **Smart Exclusions:** Automatically protects active tabs, pinned tabs, audible tabs, and internal browser/extension pages.
+
+### ☁️ Google Drive Cloud Sync & Local JSON/HTML Backups
+* **Direct Cloud Sync (Zero Middleman Servers):** Bi-directionally syncs Spaces, Tabs, Tab Groups, Notes, Tasks, and Resources directly to a dedicated `SpaceTabs_Data` folder in your personal Google Drive using Google's minimal `drive.file` scope.
+* **Universal Chromium Support & Silent Renewal:** Works on Google Chrome, Brave, Edge, Vivaldi, and Arc with silent background OAuth token renewal, 1-click reconnect, quota-aware sync checks, and self-healing reload recovery.
+* **Tombstone-Aware Merge & Manual Controls:** Conflict-free per-record merging keeps deleted items deleted across devices, alongside 1-click **Sync Now**, **Force Push**, and **Force Pull**.
+* **Local JSON & Clickable HTML Export/Import:** Export full workspaces or individual Spaces as JSON or styled Netscape-compatible clickable HTML webpages, and import JSON/HTML backups or standard browser bookmark exports.
 
 ### 🎨 Themes & Customization
-* **Independent Sidebar & Canvas Modes:** Choose between **Split Mode** (Dark sidebar + Light canvas), **All Dark**, or **All Light**.
-* **13 Curated Surface Palettes:**
+* **Default v1.7.1 Look & Independent Zones:** Ships with **All Dark • Obsidian Charcoal + Warm Peach (`#f5be86`)**, with 1-click presets (**All Dark**, **Split Mode**, **All Light**) and independent Sidebar & Canvas light/dark controls.
+* **13 Curated Atmospheric Surface Palettes:**
   * **7 Dark Mode Palettes:**
+    * **Obsidian Charcoal *(Default)*:** Minimalist 4-tier matte Carbon Graphite (`#0a0a0c` canvas / `#131316` cards / `#26262b` borders).
     * **Midnight OLED:** True `#000000` pitch black backdrop & sidebar with crisp 4-tier carbon card elevation (`#0a0a0c` / `#16161a`).
-    * **Obsidian Charcoal:** Minimalist 4-tier matte Carbon Graphite (`#0a0a0c` canvas / `#131316` cards / `#26262b` borders).
-    * **Space Indigo 🌌:** Deep cosmos (`#04060e`) with stars across Canvas, Sidebar & Header and a diagonal Milky Way nebula behind `#0d1226` cards.
+    * **Space Indigo 🌌:** Deep cosmos (`#04060e`) with non-repeating starfield across Canvas, Sidebar & Header and a diagonal Milky Way nebula behind `#0d1226` cards.
     * **Sakura Afterglow 🌙:** Twilight city under a pink-violet sky (`#171827` canvas / `#201c30` sidebar / `#252439` plum cards) with glowing evening moon & stars.
-    * **Purple Space:** Ultraviolet aurora curtains & ringed Saturn exoplanet over deep `#160c28` amethyst cards.
     * **Deep Slate:** Moonlit arctic horizon glow & coordinate dot-grid (`#080e1a` / `#111829`).
     * **Forest Dark:** Starry night sky, evergreen pine ridges & glowing firefly spores (`#060d0a` / `#0f1d16`).
+    * **Purple Space:** Ultraviolet aurora curtains & ringed Saturn exoplanet over deep `#160c28` amethyst cards.
   * **6 Light Mode Palettes:**
-    * **Pure Snow:** Minimalist crisp white (`#ffffff` cards on `#f8fafc` snow).
-    * **Sakura Blossom 🌸:** Multi-hue Japanese spring panorama under overarching sakura branches—blending spring sky blue, wisteria lavender, leaf-bud sage, warm sunlight, and sakura blush across every panel.
-    * **Cool Zinc:** Precision Swiss studio micro-grid (`#e8ebf0`) with satin `#f3f5f8` cards.
-    * **Soft Sky:** Summer cumulus sky (`#e3f0fc`) with soft azure `#f0f7ff` cards.
-    * **Fresh Mint:** Morning sunlit botanical mist (`#e2f4eb`) with celadon `#effaf4` cards.
-    * **Purple Serenity:** Pastel twilight dusk waves (`#ece4fa`) with `#f5f0fe` cards.
-* **Full-Frame 4-Tier Theme Consistency:** Synchronized elevation across Sidebar, Header, Canvas, Tabs cards, nested Tab Groups, Modals, and Footer.
-* **11 Accent Color Presets + Custom Picker:** Warm Peach, Sakura Rose, Ocean Blue, Royal Indigo, Violet Purple, Emerald Green, Sakura Blossom, Crimson Rose, Amber Gold, Ocean Cyan, and Sunset Orange, plus custom hex color picker with automatic contrast-aware foreground text.
-* **Adjustable Sidebar Width:** Default (260px), Medium (320px), and Wide (380px) for long space titles.
-* **Direct Changelog Access:** Clickable dynamic version badge in the footer linking directly to release notes and what's new.
-* **Auto-Pinned Index Dashboard:** Always accessible at Tab 0 or via shortcut `Alt + Shift + W`.
+    * **Pure Snow:** Minimalist crisp white (`#ffffff` cards on `#f1f5f9` snow).
+    * **Sakura Blossom 🌸:** Multi-hue Japanese spring panorama under overarching sakura petals (`#f7e3ec` / `#fcf3f6`).
+    * **Cool Zinc:** Precision Swiss studio micro-grid (`#e5e8ee`) with satin `#f2f4f8` cards.
+    * **Soft Sky:** Summer cumulus horizon (`#dcebfa`) with soft azure `#ecf5fe` cards.
+    * **Fresh Mint:** Morning sunlit botanical mist (`#dcf0e5`) with celadon `#ebf8f1` cards.
+    * **Purple Serenity:** Pastel twilight dusk waves (`#e8e0f8`) with `#f2ecfc` cards.
+* **11 Accent Color Presets + Custom Picker:** Warm Peach *(default)*, Sakura Rose, Ocean Blue, Royal Indigo, Violet Purple, Emerald Green, Sakura Blossom, Crimson Rose, Amber Gold, Ocean Cyan, and Sunset Orange, plus custom hex picker with automatic contrast-aware foreground text.
+* **Adjustable Layout & Preferences:** Left sidebar width slider (`240px–400px` with `260px` / `320px` / `380px` presets), Right Floating Panel width slider (`180px–360px`), Distraction-Free favicon toggle, and expandable **What's New** release changelog in Settings → About.
+* **Auto-Pinned Index Dashboard:** Always anchored at Tab 0 or reachable from anywhere via `Alt + Shift + W`.
 
 ---
 
 ## 🛠️ Tech Stack
 
-* **Framework:** [WXT](https://wxt.dev/) (Vite + Web Extension Tools)
+* **Framework:** [WXT](https://wxt.dev/) (Vite + Web Extension Tools, Manifest V3)
 * **UI:** React 18, TypeScript, Tailwind CSS, Lucide Icons
 * **Local Database:** [Dexie.js](https://dexie.org/) (IndexedDB with live reactive hooks)
 * **Cloud Storage:** Google Drive REST API v3 (OAuth2 via `chrome.identity`)
@@ -174,15 +206,21 @@ npm run build
 
 1. Open Chrome/Brave/Edge and navigate to `chrome://extensions/`.
 2. Enable **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select the `dist` folder inside `SpaceTabs-TabManager`.
+3. Click **Load unpacked** and select the `dist` folder inside `tab-manager`.
 
 ---
 
 ## ⌨️ Default Keyboard Shortcuts
 
-| Shortcut | Action |
-|---|---|
-| `Alt + Shift + W` | Focus or open the pinned SpaceTabs Dashboard |
+| Shortcut | Action | Scope |
+|---|---|---|
+| `Alt + Shift + W` | Focus or open the pinned SpaceTabs Dashboard | Global Browser |
+| `Ctrl + K` / `Cmd + K` or `/` | Open Global Search & Quick Recall Panel | Dashboard |
+| `Ctrl + S` / `Cmd + S` | Force-save active Markdown note | Notes View |
+| `Ctrl + B` / `Cmd + B` | Bold selected text | Notes View |
+| `Ctrl + I` / `Cmd + I` | Italicize selected text | Notes View |
+| `Tab` | Indent checklist item or line (2 spaces) | Notes View |
+| `Enter` / `Escape` | Save or cancel inline Space & Tab Group rename | Dashboard |
 
 ---
 
