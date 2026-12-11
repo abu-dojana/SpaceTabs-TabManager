@@ -31,6 +31,21 @@
 
 ---
 
+> [!IMPORTANT]
+> **Development Discontinued (Final Release: v1.7.1)** — SpaceTabs remains live, tested, and stable for continued use.
+
+## 📢 A Message from the Developer
+
+Hi, everyone! I am facing severe health crisis. I have been diagnosed with high blood pressure, pre diabetics, fatty liver, low testosterone, hyperthyroidism, stomach acid reflux and ulcer like symptoms, heart issues, back pain and lower back pain and eye issues and fatigue. I am also in financial instability and overall in dispair. At 26 (yes. unfortunately I am 26 now. turned in this december), when you think you need to work but your body, environment and mind fails you is deeply troubling. What I hated the most caught me the hardest. (probable you should hate good health and time and money. lol). I wonder if I will be able to get married and get my dream duck farm at the countryside, all while taking care of parents who are also sick and their heavy expectation on my head and trying hard. I wished to be healthy, tall and strong. Strong enough to defend what or who I care about.....anyways my troubling realities and insecurities and wishful thinking aside, About this Spacetabs: Tab manager Project, I have no choice but to discontinue development of this project. However this extension has been tested and found stable. I will not be shutting it down. The last update will be v1.7.1. You will be able to keep using it. Later if I survive, I will delegate the development to AI. Gemini Argon was good but discontinued. Use Gemini Carbon High or Neon extra. No Claude. Do not use orchastrators. Things need to be done:
+
+1. Ship for firefox.
+2. keep it stable.
+3. Rename it. (because searching "tab manager" or "space tab" doesn't show up the extension. only when "spacetabs" is written it shows up. I am sorry. I did a terrible job naming this project.
+
+However, Take care, drink water and exercise. You will not know when you die. prepare in advance that if you die tomorrow you have no regrets and you have resources for afterlife so you can be saved (well... this might come across silly to tell this here... but what if this is true? if you prepare and there is no afterlife, you don’t lose anything. but you don’t prepare and there is afterlife, you are cooked. 🤷‍♂️), Anyways, Thank you to who tested and adviced me, my friends and family. And don't ignore symptoms if you have means to checkup to doctor. I did not have the means. May god help me.
+
+---
+
 <p align="center">
   <img src="docs/screenshots/dashboard-dark-emerald.png" alt="SpaceTabs Dashboard - Dark Emerald Theme" width="100%" />
 </p>
