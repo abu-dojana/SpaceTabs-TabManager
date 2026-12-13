@@ -27,6 +27,7 @@ import { Folder, FolderPlus } from 'lucide-react';
 import { TabBatchBar } from './TabBatchBar';
 import { TabsContainerMenu } from './TabsContainerMenu';
 import { useLiveBrowserTabs } from './hooks/useLiveBrowserTabs';
+import { useChromeTabGroups } from './hooks/useChromeTabGroups';
 import { renderTabFavicon } from './tabs/tabFavicon';
 import { CreateGroupInlineBar } from './tabs/CreateGroupInlineBar';
 import { TabListRow } from './tabs/TabListRow';
@@ -88,6 +89,7 @@ export const TabsView: React.FC = () => {
   const [dragOverTabId, setDragOverTabId] = React.useState<string | null>(null);
   const [dragOverTabPos, setDragOverTabPos] = React.useState<'top' | 'bottom' | null>(null);
   const { resolveTabLiveState } = useLiveBrowserTabs(allSpaceTabs);
+  const chromeGroups = useChromeTabGroups();
   const dropdownRef = React.useRef<HTMLDivElement>(null!);
 
   const [isCreatingNewSpaceForTabs, setIsCreatingNewSpaceForTabs] = React.useState(false);
@@ -430,6 +432,8 @@ export const TabsView: React.FC = () => {
               isCopiedAll={isCopiedAll}
               allSelected={allSelected}
               hasGroups={hasGroups}
+              isChromeGroupSyncSupported={chromeGroups.isApiSupported}
+              isChromeGroupSyncActive={chromeGroups.isChromeSyncActive}
               spaces={spaces}
               activeSpaceId={activeSpace?.isUnsaved ? null : activeSpaceId}
               showMoveAllSubmenu={showMoveAllSubmenu}
@@ -458,6 +462,10 @@ export const TabsView: React.FC = () => {
               onUngroupAll={async () => {
                 setIsTabsMenuOpen(false);
                 await grp.handleUngroupAll();
+              }}
+              onToggleChromeGroupSync={async () => {
+                setIsTabsMenuOpen(false);
+                await chromeGroups.handleToggleChromeSync();
               }}
               onExportSpace={handleExportSpace}
               onImportIntoSpace={() => {
@@ -534,6 +542,9 @@ export const TabsView: React.FC = () => {
             allSpaceTabs={allSpaceTabs}
             ungroupedTabs={ungroupedTabs}
             groupedTabsOnTop={isGroupedOnTop}
+            isChromeSyncActive={chromeGroups.isChromeSyncActive}
+            getStripGroupState={chromeGroups.getStripGroupState}
+            onToggleStripCollapse={chromeGroups.handleToggleStripCollapse}
             trimmedQuery={trimmedQuery}
             selectedTabIds={selectedTabIds}
             draggingTabId={draggingTabId}

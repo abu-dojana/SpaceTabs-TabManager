@@ -6,7 +6,9 @@ import { ToggleRow } from '../ui/ToggleRow';
 interface GeneralTabProps {
   settings: UserSettings;
   isLight: boolean;
+  chromeTabGroupsSupported?: boolean;
   onToggle: (key: keyof UserSettings) => void;
+  onToggleChromeTabGroups?: () => void;
   onSelectChatAutoReturn: (seconds: ChatAutoReturnSeconds) => void;
   onRestoreAllSuspended?: () => void;
 }
@@ -22,7 +24,9 @@ const CHAT_AUTO_RETURN_OPTIONS: { value: ChatAutoReturnSeconds; label: string; s
 export const GeneralTab: React.FC<GeneralTabProps> = ({
   settings,
   isLight,
+  chromeTabGroupsSupported = true,
   onToggle,
+  onToggleChromeTabGroups,
   onSelectChatAutoReturn,
   onRestoreAllSuspended,
 }) => {
@@ -55,6 +59,29 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
             onToggle={() => onToggle('discardOnSpaceSwitch')}
             isLight={isLight}
           />
+
+          {chromeTabGroupsSupported && onToggleChromeTabGroups && (
+            <div className="space-y-2.5">
+              <ToggleRow
+                title="Sync Tab Groups with Browser Tab Strip"
+                description="Mirror SpaceTabs groups as native colored, collapsible Chrome Tab Groups (2-way sync). Requests the optional Tab Groups permission when turned on."
+                checked={Boolean(settings.syncChromeTabGroups)}
+                onToggle={onToggleChromeTabGroups}
+                isLight={isLight}
+              />
+
+              <div className="pl-4 border-l-2 border-blue-500/30 ml-2">
+                <ToggleRow
+                  title="Sync Group Collapse with Browser Strip"
+                  description="Keep collapse/expand state synced 2-way between SpaceTabs cards and Chrome's tab strip. Turn off to collapse them independently (use each group card's strip-collapse button instead)."
+                  checked={Boolean(settings.syncTabGroupCollapseWithStrip)}
+                  onToggle={() => onToggle('syncTabGroupCollapseWithStrip')}
+                  isLight={isLight}
+                  disabled={!settings.syncChromeTabGroups}
+                />
+              </div>
+            </div>
+          )}
 
           <ToggleRow
             title="Include Archived Spaces in Search"

@@ -5,6 +5,7 @@ import { type Tab, type TabGroup, UNSAVED_SPACE_ID } from '@/db/schema';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { useAutoFocusSelect } from '@/hooks/useAutoFocusSelect';
 import { useClickOutside } from '@/hooks/useClickOutside';
+import { useUserSettings } from '@/hooks/useUserSettings';
 import {
   TAB_GROUP_COLORS,
   createTabGroup,
@@ -17,6 +18,7 @@ import {
   ungroupAllTabsInSpace,
   groupTabsByDomain,
   sortGroupTabs,
+  syncGroupMetadataToChrome,
 } from '@/services/tabManager';
 
 export const GROUP_DRAG_MIME = 'application/x-spacetabs-tab-group';
@@ -32,6 +34,7 @@ export function useTabGroups(activeSpaceId: string | null) {
   const [collapsedGroups, setCollapsedGroups] = usePersistedSet(
     'spacetabs_collapsed_tab_groups'
   );
+  const { syncChromeTabGroups, syncTabGroupCollapseWithStrip } = useUserSettings();
 
   // Inline "+ Group" creation bar state
   const [isCreatingGroup, setIsCreatingGroup] = React.useState(false);
@@ -75,14 +78,18 @@ export function useTabGroups(activeSpaceId: string | null) {
 
   const toggleGroupCollapse = React.useCallback(
     (groupId: string) => {
+      const nextCollapsed = !collapsedGroups.has(groupId);
       setCollapsedGroups((prev) => {
         const next = new Set(prev);
-        if (next.has(groupId)) next.delete(groupId);
-        else next.add(groupId);
+        if (nextCollapsed) next.add(groupId);
+        else next.delete(groupId);
         return next;
       });
+      if (syncChromeTabGroups && syncTabGroupCollapseWithStrip) {
+        void syncGroupMetadataToChrome(groupId, { collapsed: nextCollapsed });
+      }
     },
-    [setCollapsedGroups]
+    [collapsedGroups, setCollapsedGroups, syncChromeTabGroups, syncTabGroupCollapseWithStrip]
   );
 
   const openCreateGroupBar = () => {

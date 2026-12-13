@@ -18,6 +18,10 @@ import {
   withWindowLock,
 } from './windowSpaces';
 import { isTabOrWindowClosing, getStashedTabIds } from './windowLocks';
+import {
+  CHROME_TAB_GROUP_ID_NONE,
+  getSpaceGroupIdForChromeGroup,
+} from './chromeTabGroups';
 import { recordTombstone } from '@/services/driveSync';
 import {
   isSessionEmpty,
@@ -420,10 +424,24 @@ async function executeSyncWindowTabs(windowId: number) {
         const newId = crypto.randomUUID();
         matchedRecordIds.add(newId);
         const targetOrder = hasTabsOutsideThisWindow ? nextNewOrder++ : i;
+        let inheritedGroupId: string | undefined;
+        if (
+          typeof browserTab.groupId === 'number' &&
+          browserTab.groupId !== CHROME_TAB_GROUP_ID_NONE
+        ) {
+          const mappedGrpId = await getSpaceGroupIdForChromeGroup(windowId, browserTab.groupId);
+          if (mappedGrpId) {
+            const grpRec = await db.tabGroups.get(mappedGrpId);
+            if (grpRec && grpRec.spaceId === targetSpaceId) {
+              inheritedGroupId = mappedGrpId;
+            }
+          }
+        }
         await db.tabs.add({
           id: newId,
           chromeTabId: browserTab.id,
           spaceId: targetSpaceId,
+          groupId: inheritedGroupId,
           windowId,
           url: realUrl,
           title,

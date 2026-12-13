@@ -10,6 +10,11 @@ import {
   unmarkTabsStashedFromStrip,
 } from './windowLocks';
 import { closeTabs } from './tabOperations';
+import {
+  isChromeTabGroupSyncActive,
+  pushSpaceGroupsToAllOpenWindows,
+  pushSpaceGroupsToWindow,
+} from './chromeTabGroups';
 
 /**
  * Reorders tabs in Dexie AND synchronously reorders open Chrome tabs in the browser window.
@@ -24,6 +29,14 @@ export async function reorderTabsAndSyncBrowser(sortedTabs: Tab[]): Promise<void
       });
     }
   });
+
+  if (sortedTabs.length > 0 && (await isChromeTabGroupSyncActive())) {
+    const spaceIds = Array.from(new Set(sortedTabs.map((t) => t.spaceId).filter(Boolean)));
+    if (spaceIds.length === 1) {
+      await pushSpaceGroupsToAllOpenWindows(spaceIds[0]);
+      return;
+    }
+  }
 
   try {
     const allBrowserTabs = await chrome.tabs.query({});
@@ -475,7 +488,9 @@ export async function openTabsInCurrentWindow(tabIds: string[]): Promise<void> {
       }
     }
 
+    const groupedSpaceIds = new Set<string>();
     for (const rec of records) {
+      if (rec.groupId && rec.spaceId) groupedSpaceIds.add(rec.spaceId);
       const realUrl = decodeRealUrl(rec.url);
       if (!realUrl) continue;
 
@@ -535,6 +550,10 @@ export async function openTabsInCurrentWindow(tabIds: string[]): Promise<void> {
           });
         }
       } catch {}
+    }
+
+    for (const sId of groupedSpaceIds) {
+      await pushSpaceGroupsToWindow(winId, sId, { alreadyLocked: true });
     }
   });
 }

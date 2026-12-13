@@ -6,6 +6,7 @@ import { GROUP_DRAG_MIME } from './useTabGroups';
 import {
   GripVertical, ChevronRight, ChevronDown, Crosshair, PanelTopClose,
   MoreVertical, ExternalLink, Pencil, ArrowDownAZ, Globe, Layers, Trash2,
+  FoldHorizontal, UnfoldHorizontal,
 } from 'lucide-react';
 
 interface TabGroupCardProps {
@@ -14,6 +15,8 @@ interface TabGroupCardProps {
   selectedTabIds: Set<string>;
   openInWindowCount: number;
   hasAnyOpenTab: boolean;
+  isChromeSyncActive?: boolean;
+  isCollapsedInStrip?: boolean;
   isCollapsed: boolean;
   isForceExpanded: boolean;
   isDraggingGroup: boolean;
@@ -27,6 +30,7 @@ interface TabGroupCardProps {
   isColorPickerOpen: boolean;
   colorPickerRef: React.RefObject<HTMLDivElement>;
   onToggleCollapse: () => void;
+  onToggleStripCollapse?: () => void;
   onToggleSelectGroup: (selectAll: boolean) => void;
   onStartRename: () => void;
   onEditingTitleChange: (val: string) => void;
@@ -55,6 +59,8 @@ export const TabGroupCard: React.FC<TabGroupCardProps> = ({
   selectedTabIds,
   openInWindowCount,
   hasAnyOpenTab,
+  isChromeSyncActive = false,
+  isCollapsedInStrip = false,
   isCollapsed,
   isForceExpanded,
   isDraggingGroup,
@@ -68,6 +74,7 @@ export const TabGroupCard: React.FC<TabGroupCardProps> = ({
   isColorPickerOpen,
   colorPickerRef,
   onToggleCollapse,
+  onToggleStripCollapse,
   onToggleSelectGroup,
   onStartRename,
   onEditingTitleChange,
@@ -252,6 +259,34 @@ export const TabGroupCard: React.FC<TabGroupCardProps> = ({
           className="flex items-center gap-1 flex-shrink-0"
           onClick={(e) => e.stopPropagation()}
         >
+          {isChromeSyncActive && openInWindowCount > 0 && onToggleStripCollapse && (
+            <button
+              type="button"
+              onClick={onToggleStripCollapse}
+              className={`p-1 rounded transition flex items-center gap-1 ${
+                isCollapsedInStrip
+                  ? 'opacity-100 text-sky-400 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/25 px-1.5'
+                  : isMenuOpen
+                  ? 'opacity-100 text-slate-400 hover:text-sky-400 hover:bg-sky-500/15'
+                  : 'opacity-0 group-hover/grpheader:opacity-100 text-slate-400 hover:text-sky-400 hover:bg-sky-500/15'
+              }`}
+              title={
+                isCollapsedInStrip
+                  ? 'Expand group in browser tab strip'
+                  : 'Collapse group in browser tab strip'
+              }
+            >
+              {isCollapsedInStrip ? (
+                <>
+                  <UnfoldHorizontal className="w-3.5 h-3.5" />
+                  <span className="text-[10px] font-medium">Collapsed</span>
+                </>
+              ) : (
+                <FoldHorizontal className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
+
           {tabs.length > 0 && (
             <button
               type="button"
@@ -324,6 +359,26 @@ export const TabGroupCard: React.FC<TabGroupCardProps> = ({
                   <Pencil className="w-3.5 h-3.5 text-slate-400" />
                   <span>Rename group</span>
                 </button>
+
+                {isChromeSyncActive && openInWindowCount > 0 && onToggleStripCollapse && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleMenu({ stopPropagation: () => {} } as React.MouseEvent);
+                      onToggleStripCollapse();
+                    }}
+                    className="w-full text-left px-3 py-1.5 text-slate-200 hover:bg-slate-800 hover:text-white flex items-center gap-2"
+                  >
+                    {isCollapsedInStrip ? (
+                      <UnfoldHorizontal className="w-3.5 h-3.5 text-sky-400" />
+                    ) : (
+                      <FoldHorizontal className="w-3.5 h-3.5 text-sky-400" />
+                    )}
+                    <span>
+                      {isCollapsedInStrip ? 'Expand in tab strip' : 'Collapse in tab strip'}
+                    </span>
+                  </button>
+                )}
 
                 {tabs.length > 0 && (
                   <button

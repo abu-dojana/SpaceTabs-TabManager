@@ -17,6 +17,11 @@ import {
   markWindowClosing,
   markTabClosingWithWindow,
   isTabStashedFromStrip,
+  initChromeTabGroupsListeners,
+  schedulePullChromeGroupsForWindow,
+  cancelScheduledChromeGroupPull,
+  clearWindowChromeGroupMappings,
+  reconcileAllWindowsOnEnableOrStartup,
 } from '@/services/tabManager';
 import {
   setupSuspensionAlarms,
@@ -36,8 +41,9 @@ import {
 } from '@/services/driveSync';
 
 export default defineBackground(() => {
-  // Synchronously bind alarm listener so Service Worker receives wakeups reliably
+  // Synchronously bind alarm and Chrome Tab Group listeners for MV3 wakeups
   initSuspensionListener();
+  initChromeTabGroupsListeners();
 
   // Background Drive Sync alarm listener (periodic schedule + coalesced big-action sync)
   chrome.alarms?.onAlarm?.addListener(async (alarm) => {
@@ -250,6 +256,9 @@ export default defineBackground(() => {
             await syncWindowTabsToUnsaved(win.id);
           }
         }
+        setTimeout(() => {
+          void reconcileAllWindowsOnEnableOrStartup();
+        }, 450);
       } catch (err) {
         console.warn('[Background] Error initializing windows:', err);
       } finally {
@@ -341,6 +350,8 @@ export default defineBackground(() => {
         }
       }
       dashboardTabIds.delete(windowId);
+      cancelScheduledChromeGroupPull(windowId);
+      await clearWindowChromeGroupMappings(windowId);
       await removeWindowSpaceBinding(windowId);
 
       // If this profile has no windows left but the browser process stays alive (another profile is
@@ -438,8 +449,11 @@ export default defineBackground(() => {
         }
       }
 
-      // Sync immediately on any update (loading, url, title, favIconUrl)
+      // Sync immediately on any update (loading, url, title, favIconUrl, groupId)
       syncWindowTabsToUnsaved(tab.windowId);
+      if (changeInfo.groupId !== undefined) {
+        schedulePullChromeGroupsForWindow(tab.windowId);
+      }
     }
   });
 

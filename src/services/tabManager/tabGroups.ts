@@ -5,6 +5,12 @@ import { recordTombstone, recordTombstones } from '@/services/driveSync';
 import { getUserSettings } from '@/services/settings';
 import { closeTabs } from './tabOperations';
 import { reorderTabsAndSyncBrowser } from './tabBulkActions';
+import { setGroupSyncLock } from './windowLocks';
+import {
+  syncGroupMetadataToChrome,
+  ungroupSpaceGroupInChrome,
+  removeMappingsForSpaceGroup,
+} from './chromeTabGroups';
 
 export const TAB_GROUP_COLORS = [
   { name: 'Ocean Blue', hex: '#2563eb' },
@@ -16,6 +22,7 @@ export const TAB_GROUP_COLORS = [
   { name: 'Amber Gold', hex: '#f59e0b' },
   { name: 'Ocean Cyan', hex: '#06b6d4' },
   { name: 'Sunset Orange', hex: '#f97316' },
+  { name: 'Slate Grey', hex: '#64748b' },
 ] as const;
 
 async function isSavedSpaceId(spaceId: string): Promise<boolean> {
@@ -100,11 +107,13 @@ export async function renameTabGroup(groupId: string, title: string): Promise<vo
   const trimmed = title.trim();
   if (!trimmed) return;
   await db.tabGroups.update(groupId, { title: trimmed, updatedAt: Date.now() });
+  await syncGroupMetadataToChrome(groupId, { title: trimmed });
 }
 
 export async function updateTabGroupColor(groupId: string, color: string): Promise<void> {
   if (!color) return;
   await db.tabGroups.update(groupId, { color, updatedAt: Date.now() });
+  await syncGroupMetadataToChrome(groupId, { color });
 }
 
 export async function reorderTabGroups(
@@ -210,6 +219,7 @@ export async function ungroupTabGroup(groupId: string): Promise<void> {
     await db.tabGroups.delete(groupId);
   });
 
+  await ungroupSpaceGroupInChrome(groupId);
   if (await isSavedSpaceId(group.spaceId)) {
     await recordTombstone(groupId, 'tab_groups');
   }
@@ -226,12 +236,27 @@ export async function deleteTabGroupAndTabs(groupId: string): Promise<void> {
     .filter((t) => t.groupId === groupId)
     .toArray();
 
-  await db.tabGroups.delete(groupId);
-  if (await isSavedSpaceId(group.spaceId)) {
-    await recordTombstone(groupId, 'tab_groups');
+  const affectedWinIds = new Set<number>(
+    memberTabs
+      .map((t) => t.windowId)
+      .filter((id): id is number => typeof id === 'number')
+  );
+  for (const wId of affectedWinIds) {
+    await setGroupSyncLock(wId, true);
   }
-  if (memberTabs.length > 0) {
-    await closeTabs(memberTabs.map((t) => t.id));
+  try {
+    await db.tabGroups.delete(groupId);
+    await removeMappingsForSpaceGroup(groupId);
+    if (await isSavedSpaceId(group.spaceId)) {
+      await recordTombstone(groupId, 'tab_groups');
+    }
+    if (memberTabs.length > 0) {
+      await closeTabs(memberTabs.map((t) => t.id));
+    }
+  } finally {
+    for (const wId of affectedWinIds) {
+      await setGroupSyncLock(wId, false, 450);
+    }
   }
 }
 
@@ -240,6 +265,10 @@ export async function ungroupAllTabsInSpace(spaceId: string | null): Promise<voi
   const groups = await db.tabGroups.where('spaceId').equals(targetSpaceId).toArray();
   if (groups.length === 0) return;
   const now = Date.now();
+
+  for (const g of groups) {
+    await ungroupSpaceGroupInChrome(g.id);
+  }
 
   await db.transaction('rw', [db.tabGroups, db.tabs], async () => {
     await db.tabs

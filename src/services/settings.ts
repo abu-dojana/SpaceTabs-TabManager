@@ -35,6 +35,8 @@ export interface UserSettings {
   showTabFavicons: boolean;
   showTabDomain: boolean;
   groupedTabsOnTop: boolean;
+  syncChromeTabGroups: boolean;
+  syncTabGroupCollapseWithStrip: boolean;
   sidebarTheme: 'dark' | 'light';
   dashboardTheme: 'dark' | 'light';
   accentColor: string;
@@ -59,6 +61,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showTabFavicons: true,
   showTabDomain: true,
   groupedTabsOnTop: true,
+  syncChromeTabGroups: false,
+  syncTabGroupCollapseWithStrip: false,
   sidebarTheme: 'dark',
   dashboardTheme: 'dark',
   accentColor: DEFAULT_ACCENT_COLOR,
@@ -101,6 +105,12 @@ export async function getUserSettings(): Promise<UserSettings> {
       }
       if (typeof merged.groupedTabsOnTop !== 'boolean') {
         merged.groupedTabsOnTop = true;
+      }
+      if (typeof merged.syncChromeTabGroups !== 'boolean') {
+        merged.syncChromeTabGroups = false;
+      }
+      if (typeof merged.syncTabGroupCollapseWithStrip !== 'boolean') {
+        merged.syncTabGroupCollapseWithStrip = false;
       }
       if (typeof merged.showTabDomain !== 'boolean') {
         merged.showTabDomain = true;

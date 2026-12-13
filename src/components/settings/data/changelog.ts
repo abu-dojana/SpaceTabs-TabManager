@@ -12,6 +12,27 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: '1.8.0',
+    title: 'Version 1.8.0 — Hybrid 2-Way Native Chrome Tab Groups Sync',
+    items: [
+      {
+        lead: 'Hybrid 2-Way Browser Tab Strip Sync:',
+        description:
+          'Opt in via Settings → General or the Tabs ⋮ menu to mirror SpaceTabs groups as native colored, collapsible Chrome Tab Groups (using optional_permissions so existing Chrome Web Store installs stay enabled on update). Creating, renaming, recoloring, reordering, dragging tabs into/out of groups, or ungrouping in Chrome’s top bar stays in sync with SpaceTabs while keeping dormant tabs, space switching, and Google Drive sync intact.',
+      },
+      {
+        lead: 'Dual Collapse Modes (Independent & Synced):',
+        description:
+          'Keep SpaceTabs card collapse independent by default—with a quick Collapse/Expand in Tab Strip button on each group card header and ⋮ menu—or enable "Sync Group Collapse with Browser Strip" in Settings → General for full 2-way collapse synchronization.',
+      },
+      {
+        lead: 'Slate Grey Color Preset & Auto-Grouped Child Tabs:',
+        description:
+          'Added Slate Grey (#64748b) as a 10th group swatch aligned with Chrome’s 9 native group colors, and automatically assign middle-clicked links opened inside a native Chrome Tab Group into the matching SpaceTabs group.',
+      },
+    ],
+  },
+  {
     version: '1.7.1',
     title:
       'Version 1.7.1 — Multi-Window Section Purple Dot, Warm Peach Default & UI Polish',

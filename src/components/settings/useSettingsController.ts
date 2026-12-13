@@ -29,7 +29,13 @@ import {
   ensureDriveSyncAlarm,
   type DriveSyncInfo,
 } from '@/services/driveSync';
-import { syncSpaceVisualTabOrder } from '@/services/tabManager';
+import {
+  syncSpaceVisualTabOrder,
+  enableChromeTabGroupsSync,
+  disableChromeTabGroupsSync,
+  isChromeTabGroupsApiSupported,
+  pushAllActiveWindowsGroupsToChrome,
+} from '@/services/tabManager';
 import { type SettingsTabId, type ToastMessage } from './settingsTabs';
 
 export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId = 'general') {
@@ -201,8 +207,31 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
     setSettings(updated);
     if (key === 'groupedTabsOnTop') {
       await syncSpaceVisualTabOrder(useUIStore.getState().activeSpaceId || UNSAVED_SPACE_ID);
+    } else if (key === 'syncTabGroupCollapseWithStrip' && nextVal && updated.syncChromeTabGroups) {
+      await pushAllActiveWindowsGroupsToChrome({ applyCollapse: true });
     }
     showToast('Setting saved');
+  };
+
+  const handleToggleChromeTabGroups = async () => {
+    if (settings.syncChromeTabGroups) {
+      await disableChromeTabGroupsSync();
+      const loaded = await getUserSettings();
+      setSettings(loaded);
+      showToast('Browser tab strip group sync disabled');
+      return;
+    }
+
+    const res = await enableChromeTabGroupsSync();
+    const loaded = await getUserSettings();
+    setSettings(loaded);
+    if (res.enabled) {
+      showToast('Browser tab strip group sync enabled!');
+    } else if (res.reason === 'unsupported') {
+      showToast('Tab Groups API is not supported in this browser.', 'error');
+    } else {
+      showToast('Tab Groups permission was not granted.', 'error');
+    }
   };
 
   const handleSelectThreshold = async (minutes: number) => {
@@ -457,6 +486,8 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
     tasksCount,
     resourcesCount,
     handleToggle,
+    handleToggleChromeTabGroups,
+    chromeTabGroupsSupported: isChromeTabGroupsApiSupported(),
     handleSelectThreshold,
     handleSelectChatAutoReturn,
     handleSidebarThemeChange,

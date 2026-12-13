@@ -16,6 +16,7 @@ import {
   FolderInput,
   ChevronRight,
   PauseCircle,
+  PanelTop,
   PanelTopClose,
   RotateCw,
   Layers,
@@ -29,6 +30,8 @@ interface TabsContainerMenuProps {
   isCopiedAll: boolean;
   allSelected: boolean;
   hasGroups: boolean;
+  isChromeGroupSyncSupported: boolean;
+  isChromeGroupSyncActive: boolean;
   spaces?: Space[];
   activeSpaceId: string | null;
   showMoveAllSubmenu: boolean;
@@ -39,6 +42,7 @@ interface TabsContainerMenuProps {
   onSortByDomain: () => void;
   onGroupByDomain: () => void;
   onUngroupAll: () => void;
+  onToggleChromeGroupSync: () => void;
   onExportSpace: (format: ExportFormat) => void;
   onImportIntoSpace: () => void;
   onSelectAllToggle: () => void;
@@ -56,6 +60,8 @@ export const TabsContainerMenu: React.FC<TabsContainerMenuProps> = ({
   isCopiedAll,
   allSelected,
   hasGroups,
+  isChromeGroupSyncSupported,
+  isChromeGroupSyncActive,
   spaces,
   activeSpaceId,
   showMoveAllSubmenu,
@@ -66,6 +72,7 @@ export const TabsContainerMenu: React.FC<TabsContainerMenuProps> = ({
   onSortByDomain,
   onGroupByDomain,
   onUngroupAll,
+  onToggleChromeGroupSync,
   onExportSpace,
   onImportIntoSpace,
   onSelectAllToggle,
@@ -160,6 +167,34 @@ export const TabsContainerMenu: React.FC<TabsContainerMenuProps> = ({
             >
               <Layers className="w-3.5 h-3.5 text-amber-400" />
               <span>Ungroup all tabs</span>
+            </button>
+          )}
+
+          {isChromeGroupSyncSupported && (
+            <button
+              onClick={onToggleChromeGroupSync}
+              className="w-full text-left px-3 py-2 text-slate-200 hover:bg-slate-800 hover:text-white flex items-center justify-between transition"
+              title={
+                isChromeGroupSyncActive
+                  ? '2-way native Chrome Tab Groups sync is active (click to turn off)'
+                  : 'Mirror SpaceTabs groups as native collapsible Chrome Tab Groups (2-way sync)'
+              }
+            >
+              <div className="flex items-center gap-2.5">
+                <PanelTop
+                  className={`w-3.5 h-3.5 ${
+                    isChromeGroupSyncActive ? 'text-emerald-400' : 'text-sky-400'
+                  }`}
+                />
+                <span>
+                  {isChromeGroupSyncActive ? 'Browser strip sync' : 'Sync groups to strip'}
+                </span>
+              </div>
+              {isChromeGroupSyncActive && (
+                <span className="px-1.5 py-0 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                  ON
+                </span>
+              )}
             </button>
           )}
 

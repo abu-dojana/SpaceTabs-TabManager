@@ -7,6 +7,7 @@ import {
 } from '@/services/tabManager';
 import { TabGroupCard } from './TabGroupCard';
 import { GROUP_DRAG_MIME, type useTabGroups } from './useTabGroups';
+import { type StripGroupState } from '../hooks/useChromeTabGroups';
 
 interface TabsGroupedBodyProps {
   grp: ReturnType<typeof useTabGroups>;
@@ -14,6 +15,9 @@ interface TabsGroupedBodyProps {
   allSpaceTabs: Tab[] | undefined;
   ungroupedTabs: Tab[];
   groupedTabsOnTop: boolean;
+  isChromeSyncActive: boolean;
+  getStripGroupState: (spaceGroupId: string) => StripGroupState;
+  onToggleStripCollapse: (spaceGroupId: string) => void;
   trimmedQuery: string;
   selectedTabIds: Set<string>;
   draggingTabId: string | null;
@@ -39,6 +43,9 @@ export const TabsGroupedBody: React.FC<TabsGroupedBodyProps> = ({
   allSpaceTabs,
   ungroupedTabs,
   groupedTabsOnTop,
+  isChromeSyncActive,
+  getStripGroupState,
+  onToggleStripCollapse,
   trimmedQuery,
   selectedTabIds,
   draggingTabId,
@@ -138,6 +145,8 @@ export const TabsGroupedBody: React.FC<TabsGroupedBodyProps> = ({
       if (st.isOpenInThisWindow || st.isOpenInOtherWindow) hasAnyOpenTab = true;
     }
 
+    const stripState = getStripGroupState(group.id);
+
     return (
       <TabGroupCard
         key={group.id}
@@ -146,6 +155,8 @@ export const TabsGroupedBody: React.FC<TabsGroupedBodyProps> = ({
         selectedTabIds={selectedTabIds}
         openInWindowCount={openInWindowCount}
         hasAnyOpenTab={hasAnyOpenTab}
+        isChromeSyncActive={isChromeSyncActive}
+        isCollapsedInStrip={stripState.isCollapsedInStrip}
         isCollapsed={grp.collapsedGroups.has(group.id)}
         isForceExpanded={Boolean(trimmedQuery)}
         isDraggingGroup={grp.draggingGroupId === group.id}
@@ -163,6 +174,7 @@ export const TabsGroupedBody: React.FC<TabsGroupedBodyProps> = ({
         isColorPickerOpen={grp.colorPickerGroupId === group.id}
         colorPickerRef={grp.colorPickerRef}
         onToggleCollapse={() => grp.toggleGroupCollapse(group.id)}
+        onToggleStripCollapse={() => onToggleStripCollapse(group.id)}
         onToggleSelectGroup={(sel) => onToggleSelectGroup(groupTabs, sel)}
         onStartRename={() => grp.handleStartRenameGroup(group)}
         onEditingTitleChange={grp.setEditingGroupTitle}

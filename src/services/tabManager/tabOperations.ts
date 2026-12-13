@@ -12,6 +12,8 @@ import {
   withWindowLock,
 } from './windowSpaces';
 import { syncWindowTabsToUnsaved } from './tabSync';
+import { setGroupSyncLock } from './windowLocks';
+import { pushSpaceGroupsToWindow } from './chromeTabGroups';
 
 /**
  * Single Tab Click: Focus if already open, or create new tab
@@ -112,11 +114,9 @@ export async function locateOrOpenTab(tabRecord: {
         active: true,
       });
       if (newTab.id && winId) {
-        await db.tabs.update(tabRecord.id, {
-          chromeTabId: newTab.id,
-          windowId: winId,
-          updatedAt: Date.now(),
-        });
+        await db.tabs.update(tabRecord.id, { chromeTabId: newTab.id, windowId: winId, updatedAt: Date.now() });
+        const rec = await db.tabs.get(tabRecord.id);
+        if (rec?.groupId && rec.spaceId) await pushSpaceGroupsToWindow(winId, rec.spaceId, { alreadyLocked: true });
       }
     };
     if (winId) await withWindowLock(winId, spawnAndBind);
@@ -336,6 +336,9 @@ export async function openSelectedTabsInNewWindow(tabIds: string[]) {
     }
 
     const targetWinId = newWin.id;
+    if (firstSpaceId && records.some((r) => r.groupId)) {
+      await pushSpaceGroupsToWindow(targetWinId, firstSpaceId);
+    }
     setTimeout(async () => {
       await setTransitionLock(targetWinId, false);
       await syncWindowTabsToUnsaved(targetWinId);
@@ -470,11 +473,9 @@ export async function moveTabsToSpace(
     }
 
     if (oldChromeTabId) {
-      try {
-        await chrome.tabs.remove(oldChromeTabId);
-      } catch {
-        // Tab might already be closed
-      }
+      if (tab.windowId) await setGroupSyncLock(tab.windowId, true);
+      try { await chrome.tabs.remove(oldChromeTabId); } catch {}
+      if (tab.windowId) await setGroupSyncLock(tab.windowId, false, 450);
     }
   }
 

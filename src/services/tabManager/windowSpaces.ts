@@ -21,6 +21,7 @@ import {
   setTransitionLock,
   isTransitioning,
 } from './windowLocks';
+import { clearAllChromeGroupMappings } from './chromeTabGroups/sessionMap';
 
 export { withUnsavedLock, withWindowLock, setTransitionLock, isTransitioning };
 
@@ -136,11 +137,12 @@ export async function ensureSessionInitialized(): Promise<void> {
         windows = await chrome.windows.getAll({ windowTypes: ['normal'] });
       }
 
-      // 1. Clear all stale runtime chromeTabId and windowId bindings from the previous browser session
+      // 1. Clear all stale runtime chromeTabId, windowId, and native tab group bindings from the previous browser session
       await db.tabs.toCollection().modify({
         chromeTabId: undefined,
         windowId: undefined,
       });
+      await clearAllChromeGroupMappings();
 
       // 2. Restore saved Space bindings for windows reopened after browser restart
 

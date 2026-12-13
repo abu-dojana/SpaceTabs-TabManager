@@ -258,3 +258,45 @@ export async function isTransitioning(windowId: number): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Echo-loop guard for programmatic Chrome Tab Group mutations.
+ * Uses an expiry timestamp in chrome.storage.session so Service Worker listeners ignore
+ * events fired by SpaceTabs's own chrome.tabs.group / chrome.tabGroups.update calls.
+ */
+export async function setGroupSyncLock(
+  windowId: number,
+  locked: boolean,
+  cooldownMs = 0
+): Promise<void> {
+  try {
+    const key = `group_sync_lock_${windowId}`;
+    if (locked) {
+      await chrome.storage.session.set({ [key]: Date.now() + 30000 });
+    } else if (cooldownMs > 0) {
+      await chrome.storage.session.set({ [key]: Date.now() + cooldownMs });
+    } else {
+      await chrome.storage.session.remove(key);
+    }
+  } catch {
+    // Session storage may fail if unsupported or extension reloading
+  }
+}
+
+export async function isGroupSyncing(windowId: number): Promise<boolean> {
+  try {
+    const key = `group_sync_lock_${windowId}`;
+    const result = await chrome.storage.session.get(key);
+    const val = result[key];
+    if (typeof val === 'number') {
+      if (Date.now() < val) {
+        return true;
+      }
+      chrome.storage.session.remove(key).catch(() => {});
+      return false;
+    }
+    return !!val;
+  } catch {
+    return false;
+  }
+}

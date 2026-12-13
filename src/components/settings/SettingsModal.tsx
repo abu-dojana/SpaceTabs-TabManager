@@ -157,7 +157,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <GeneralTab
                 settings={c.settings}
                 isLight={c.isLight}
+                chromeTabGroupsSupported={c.chromeTabGroupsSupported}
                 onToggle={c.handleToggle}
+                onToggleChromeTabGroups={c.handleToggleChromeTabGroups}
                 onSelectChatAutoReturn={c.handleSelectChatAutoReturn}
                 onRestoreAllSuspended={c.handleRestoreAllSuspended}
               />

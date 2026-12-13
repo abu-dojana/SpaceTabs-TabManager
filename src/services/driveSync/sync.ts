@@ -4,6 +4,7 @@ import {
   ensureWindowUnsavedSpace,
   getAllWindowSpaces,
 } from '@/services/tabManager/windowSpaces';
+import { pushAllActiveWindowsGroupsToChrome } from '@/services/tabManager/chromeTabGroups';
 import { withSyncLock, stripRuntimeTabFields } from './lock';
 import {
   getCloudSyncSettings,
@@ -52,6 +53,7 @@ async function rebindOrphanedWindowsAfterSync(): Promise<void> {
         await ensureWindowUnsavedSpace(winId, true);
       }
     }
+    await pushAllActiveWindowsGroupsToChrome().catch(() => {});
   } catch (err) {
     console.warn('[SpaceTabs] Failed to rebind orphaned window spaces after sync:', err);
   }

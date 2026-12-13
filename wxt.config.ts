@@ -23,6 +23,7 @@ export default defineConfig({
       'alarms',
       'favicon',
     ],
+    optional_permissions: ['tabGroups'],
     host_permissions: ['https://www.googleapis.com/*'],
     commands: {
       'focus-dashboard': {

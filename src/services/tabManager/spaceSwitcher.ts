@@ -25,6 +25,11 @@ import {
   shouldPreserveSavedUrlWhileLoading,
   syncWindowTabsToUnsaved,
 } from './tabSync';
+import { setGroupSyncLock } from './windowLocks';
+import {
+  clearWindowChromeGroupMappings,
+  pushSpaceGroupsToWindow,
+} from './chromeTabGroups';
 
 /**
  * Switches the current window to a target space:
@@ -47,6 +52,7 @@ export async function switchWindowToSpace(
     }
 
     await setTransitionLock(windowId, true);
+    await setGroupSyncLock(windowId, true);
 
     try {
       const dashboardUrl = chrome.runtime.getURL('/dashboard.html');
@@ -236,7 +242,8 @@ export async function switchWindowToSpace(
         }
       }
 
-      // 2. Close previous tabs in Chrome (with per-tab fallback if one tab ID was already closed/replaced)
+      // 2. Clear old native group mappings & close previous tabs in Chrome
+      await clearWindowChromeGroupMappings(windowId);
       const tabIdsToClose = tabsToClose
         .map((t) => t.id)
         .filter((id): id is number => typeof id === 'number');
@@ -307,6 +314,9 @@ export async function switchWindowToSpace(
         }
       }
 
+      // 5b. Project target space's tab groups onto native Chrome Tab Groups (if enabled)
+      await pushSpaceGroupsToWindow(windowId, normalizedTarget, { alreadyLocked: true });
+
       // 6. Guarantee that focus remains locked to the dashboard tab
       if (dashboardTab?.id) {
         await chrome.tabs.update(dashboardTab.id, { active: true });
@@ -314,6 +324,7 @@ export async function switchWindowToSpace(
     } catch (err) {
       console.error('Error switching space:', err);
     } finally {
+      await setGroupSyncLock(windowId, false, 600);
       await setTransitionLock(windowId, false, 600);
     }
   });
@@ -398,6 +409,8 @@ export async function openSpaceInNewWindow(spaceId: string) {
       if (spaceTabs.length > 0 && initialBlankTab?.id) {
         await chrome.tabs.remove(initialBlankTab.id).catch(() => {});
       }
+
+      await pushSpaceGroupsToWindow(winId, spaceId, { alreadyLocked: true });
     } finally {
       await setTransitionLock(winId, false, 600);
       setTimeout(() => {
