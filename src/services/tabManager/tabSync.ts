@@ -345,12 +345,12 @@ async function executeSyncWindowTabs(windowId: number) {
       }
     }
 
-    // Preserve relative order slots when a Space's tabs are split across multiple windows
+    // Preserve relative order slots when a Space's tabs are split across multiple windows or dormant
     const hasTabsOutsideThisWindow = existing.some(
       (e) =>
         !matchedRecordIds.has(e.id) &&
         ((e.chromeTabId && allOpenTabIds.has(e.chromeTabId) && e.windowId !== windowId) ||
-          (!e.chromeTabId && !isUnsavedSpace))
+          (!e.chromeTabId && (!isUnsavedSpace || Boolean(e.groupId))))
     );
     const sortedMatchedOrders = Array.from(tabMatches.values())
       .map((m) => m.order)

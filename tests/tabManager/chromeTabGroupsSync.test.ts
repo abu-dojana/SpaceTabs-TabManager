@@ -10,10 +10,12 @@ import {
   chromeGroupColorToHex,
   closeTabsFromStripKeepInSpace,
   createTabGroup,
+  deleteTabGroupAndTabs,
   enableChromeTabGroupsSync,
   getChromeGroupIdForSpaceGroup,
   getCollapsedTabGroupIds,
   groupTabsByDomain,
+  handleNativeGroupRemoved,
   hexToChromeGroupColor,
   isSameChromeGroupColor,
   markWindowClosing,
@@ -612,5 +614,148 @@ describe('Hybrid 2-way Chrome Tab Groups synchronization', () => {
     await updateUserSettings({ groupedTabsOnTop: false });
     await pushSpaceGroupsToWindow(1, 'space-1');
     expect(nativeGroups).toHaveLength(2);
+  });
+
+  it('keeps tabs saved as dormant on native Close group in Saved Spaces (even with windowId === -1 and concurrent sync)', async () => {
+    await seedSpaceWithTabs('space-saved', false);
+    const grp = await createTabGroup('space-saved', 'reddit.com', '#8b5cf6', ['t2', 't3']);
+    const cgId = (await getChromeGroupIdForSpaceGroup(1, grp.id))!;
+
+    await setGroupSyncLock(1, false);
+    await setTransitionLock(1, false);
+
+    // Simulate Chrome/Brave native "Close group": tabs 102 & 103 are removed and tabGroups.onRemoved fires with windowId: -1
+    await chrome.tabs.remove([102, 103]);
+    expect(nativeGroups).toHaveLength(0);
+
+    // Race handleNativeGroupRemoved concurrently against performSyncWindowTabs(1)
+    const removedGroupEvent = {
+      id: cgId,
+      windowId: -1,
+      title: 'reddit.com',
+      color: 'purple' as const,
+      collapsed: true,
+    };
+    await Promise.all([
+      handleNativeGroupRemoved(removedGroupEvent),
+      performSyncWindowTabs(1),
+    ]);
+
+    // Subsequent sync after in-memory lock reset must still keep both tabs dormant inside reddit.com
+    resetInMemoryClosingLocks();
+    await performSyncWindowTabs(1);
+
+    expect(await db.tabGroups.get(grp.id)).toBeDefined();
+    expect(await getChromeGroupIdForSpaceGroup(1, grp.id)).toBeNull();
+    const t2 = await db.tabs.get('t2');
+    const t3 = await db.tabs.get('t3');
+    expect(t2?.groupId).toBe(grp.id);
+    expect(t2?.chromeTabId).toBeUndefined();
+    expect(t2?.windowId).toBeUndefined();
+    expect(t3?.groupId).toBe(grp.id);
+    expect(t3?.chromeTabId).toBeUndefined();
+    expect(t3?.windowId).toBeUndefined();
+    expect(await getTombstones()).toEqual([]);
+
+    // Reopening [reddit.com] from Chrome/Brave's Saved Tab Groups bar spawns a brand-new native group & tab IDs
+    const reopenedTabA = await chrome.tabs.create({ windowId: 1, url: 'https://youtube.com/watch?v=1' });
+    const reopenedTabB = await chrome.tabs.create({ windowId: 1, url: 'https://youtube.com/watch?v=2' });
+    const newCgId = await chrome.tabs.group({
+      createProperties: { windowId: 1 },
+      tabIds: [reopenedTabA.id!, reopenedTabB.id!],
+    });
+    await chrome.tabGroups.update(newCgId, { title: 'reddit.com', color: 'purple' });
+
+    await performSyncWindowTabs(1);
+    await pullChromeGroupsForWindow(1);
+
+    // Zero duplicate groups and zero duplicate tabs; existing reddit.com is re-bound seamlessly
+    const allGroups = await db.tabGroups.where('spaceId').equals('space-saved').toArray();
+    expect(allGroups.map((g) => g.id)).toEqual([grp.id]);
+    const allTabs = await db.tabs.where('spaceId').equals('space-saved').toArray();
+    expect(allTabs).toHaveLength(4);
+    expect((await db.tabs.get('t2'))?.chromeTabId).toBe(reopenedTabA.id);
+    expect((await db.tabs.get('t3'))?.chromeTabId).toBe(reopenedTabB.id);
+    expect(await getChromeGroupIdForSpaceGroup(1, grp.id)).toBe(newCgId);
+  });
+
+  it('keeps tabs saved as dormant on native Close group in Unsaved Sessions too', async () => {
+    await seedSpaceWithTabs('space-unsaved', true);
+    const grp = await createTabGroup('space-unsaved', 'youtube.com', '#2563eb', ['t2', 't3']);
+    const cgId = (await getChromeGroupIdForSpaceGroup(1, grp.id))!;
+
+    await setGroupSyncLock(1, false);
+    await setTransitionLock(1, false);
+
+    await chrome.tabs.remove([102, 103]);
+    await handleNativeGroupRemoved({
+      id: cgId,
+      windowId: 1,
+      title: 'youtube.com',
+      color: 'blue',
+      collapsed: false,
+    });
+    await performSyncWindowTabs(1);
+
+    expect(await db.tabGroups.get(grp.id)).toBeDefined();
+    expect((await db.tabs.get('t2'))?.groupId).toBe(grp.id);
+    expect((await db.tabs.get('t2'))?.chromeTabId).toBeUndefined();
+    expect((await db.tabs.get('t3'))?.groupId).toBe(grp.id);
+    expect((await db.tabs.get('t3'))?.chromeTabId).toBeUndefined();
+  });
+
+  it('handles native Ungroup, Move group to new window, single-tab close, and deleteTabGroupAndTabs cleanly', async () => {
+    await seedSpaceWithTabs('space-1', false);
+    const grp = await createTabGroup('space-1', 'Docs', '#10b981', ['t2', 't3']);
+    const cgId = (await getChromeGroupIdForSpaceGroup(1, grp.id))!;
+
+    await setGroupSyncLock(1, false);
+    await setTransitionLock(1, false);
+
+    // 1. Single-tab close (x) inside a multi-tab group: tabGroups.onRemoved does NOT fire -> deletes only t2
+    await chrome.tabs.remove([102]);
+    await performSyncWindowTabs(1);
+    expect(await db.tabs.get('t2')).toBeUndefined();
+    expect((await db.tabs.get('t3'))?.groupId).toBe(grp.id);
+    expect(await db.tabGroups.get(grp.id)).toBeDefined();
+
+    // 2. Native Move group to new window: tab 103 stays open in window 2 -> old window 1 mapping cleared, tab stays grouped
+    const live103 = liveTabs.find((t) => t.id === 103)!;
+    live103.windowId = 2;
+    nativeGroups = [];
+    await handleNativeGroupRemoved({
+      id: cgId,
+      windowId: 1,
+      title: 'Docs',
+      color: 'green',
+      collapsed: false,
+    });
+    expect(await getChromeGroupIdForSpaceGroup(1, grp.id)).toBeNull();
+    expect((await db.tabs.get('t3'))?.groupId).toBe(grp.id);
+    expect((await db.tabs.get('t3'))?.chromeTabId).toBe(103);
+
+    // 3. Native Ungroup via handleNativeGroupRemoved on a fresh group: tabs stay open in window 1 -> ungrouped & empty group deleted
+    const grp2 = await createTabGroup('space-1', 'Temp', '#f59e0b', ['t1', 't4']);
+    const cgId2 = (await getChromeGroupIdForSpaceGroup(1, grp2.id))!;
+    await setGroupSyncLock(1, false);
+    await setTransitionLock(1, false);
+    await chrome.tabs.ungroup([101, 104]);
+    await handleNativeGroupRemoved({
+      id: cgId2,
+      windowId: 1,
+      title: 'Temp',
+      color: 'yellow',
+      collapsed: false,
+    });
+    expect((await db.tabs.get('t1'))?.groupId).toBeUndefined();
+    expect((await db.tabs.get('t4'))?.groupId).toBeUndefined();
+    expect(await db.tabGroups.get(grp2.id)).toBeUndefined();
+
+    // 4. SpaceTabs explicit deleteTabGroupAndTabs still deletes both group and its tabs
+    const grp3 = await createTabGroup('space-1', 'DeleteMe', '#f43f5e', ['t1', 't4']);
+    await deleteTabGroupAndTabs(grp3.id);
+    expect(await db.tabGroups.get(grp3.id)).toBeUndefined();
+    expect(await db.tabs.get('t1')).toBeUndefined();
+    expect(await db.tabs.get('t4')).toBeUndefined();
   });
 });

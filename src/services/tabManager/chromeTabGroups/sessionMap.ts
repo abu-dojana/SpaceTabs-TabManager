@@ -68,6 +68,25 @@ export async function getSpaceGroupIdForChromeGroup(
   return raw[makeKey(windowId, chromeGroupId)]?.spaceGroupId ?? null;
 }
 
+/**
+ * Resolves a session mapping entry by native chromeGroupId, preferring `preferredWindowId`
+ * when valid (>= 0) and falling back to scanning all windows (needed when Chromium emits
+ * `group.windowId === -1` during `chrome.tabGroups.onRemoved`).
+ */
+export async function getChromeGroupMappingByChromeId(
+  chromeGroupId: number,
+  preferredWindowId?: number
+): Promise<ChromeGroupMappingEntry | null> {
+  const entries = await getChromeGroupMappings();
+  if (typeof preferredWindowId === 'number' && preferredWindowId >= 0) {
+    const exact = entries.find(
+      (e) => e.windowId === preferredWindowId && e.chromeGroupId === chromeGroupId
+    );
+    if (exact) return exact;
+  }
+  return entries.find((e) => e.chromeGroupId === chromeGroupId) ?? null;
+}
+
 export async function getChromeGroupIdForSpaceGroup(
   windowId: number,
   spaceGroupId: string

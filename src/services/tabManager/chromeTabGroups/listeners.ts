@@ -1,7 +1,10 @@
 import { updateUserSettings } from '@/services/settings';
 import { isGroupSyncing, isTabOrWindowClosing, isTransitioning } from '../windowLocks';
 import { isChromeTabGroupSyncActive } from './permissions';
-import { schedulePullChromeGroupsForWindow } from './pullFromChrome';
+import {
+  handleNativeGroupRemoved,
+  schedulePullChromeGroupsForWindow,
+} from './pullFromChrome';
 import { clearAllChromeGroupMappings } from './sessionMap';
 
 let nativeListenersAttached = false;
@@ -34,7 +37,7 @@ function attachNativeTabGroupListeners(): void {
   });
 
   chrome.tabGroups.onRemoved?.addListener((group) => {
-    void handleNativeGroupEvent(group.windowId);
+    void handleNativeGroupRemoved(group);
   });
 }
 

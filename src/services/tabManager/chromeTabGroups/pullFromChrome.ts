@@ -8,12 +8,15 @@ import {
   isGroupSyncing,
   isTabOrWindowClosing,
   isTransitioning,
+  markTabsStashedFromStrip,
   withWindowLock,
 } from '../windowLocks';
 import { getWindowActiveSpaceId } from '../windowSpaces';
 import { isChromeTabGroupSyncActive } from './permissions';
 import {
+  getChromeGroupMappingByChromeId,
   getChromeGroupMappings,
+  removeChromeGroupMapping,
   replaceWindowChromeGroupMappings,
   updateCollapsedTabGroupStates,
 } from './sessionMap';
@@ -203,7 +206,13 @@ export async function pullChromeGroupsForWindow(
         spaceGroupId = undefined;
       }
 
-      // Smart Adoption: reuse an unclaimed Dexie TabGroup already assigned to these tabs
+      const incomingTitle = (cg.title || '').trim();
+      const incomingHex = chromeGroupColorToHex(cg.color);
+
+      // Smart Adoption:
+      // 1. Reuse an unclaimed Dexie TabGroup already assigned to these tabs (majority vote)
+      // 2. Fallback: match an unclaimed Dexie TabGroup with the same non-empty title
+      //    (e.g. reopening a closed group from Chrome/Brave's Saved Tab Groups bar while tabs load)
       if (!spaceGroupId) {
         const voteCounts = new Map<string, number>();
         for (const { rec } of members) {
@@ -221,11 +230,19 @@ export async function pullChromeGroupsForWindow(
         }
         if (bestId) {
           spaceGroupId = bestId;
+        } else if (incomingTitle) {
+          const lowerTitle = incomingTitle.toLowerCase();
+          const titleMatch = spaceGroups.find(
+            (g) =>
+              !claimedSpaceGroupIds.has(g.id) &&
+              !prevMappedSpaceGroupIds.has(g.id) &&
+              g.title.trim().toLowerCase() === lowerTitle
+          );
+          if (titleMatch) {
+            spaceGroupId = titleMatch.id;
+          }
         }
       }
-
-      const incomingTitle = (cg.title || '').trim();
-      const incomingHex = chromeGroupColorToHex(cg.color);
 
       if (!spaceGroupId) {
         const createdGroup: TabGroup = {
@@ -385,4 +402,128 @@ export async function pullChromeGroupsForWindow(
   } else {
     await withWindowLock(windowId, execute);
   }
+}
+
+/**
+ * Immediate (0ms) handler for `chrome.tabGroups.onRemoved`.
+ * Distinguishes native "Close group" (member tabs closed -> stash as dormant across both
+ * Saved Spaces and Unsaved Sessions) from native "Ungroup" (member tabs remain open)
+ * and "Move group to new window" (member tabs remain open in another window).
+ */
+export async function handleNativeGroupRemoved(
+  group: chrome.tabGroups.TabGroup
+): Promise<void> {
+  if (!(await isChromeTabGroupSyncActive())) return;
+
+  const mapping = await getChromeGroupMappingByChromeId(group.id, group.windowId);
+  if (!mapping) {
+    if (typeof group.windowId === 'number' && group.windowId >= 0) {
+      if (isTabOrWindowClosing(undefined, group.windowId)) return;
+      if ((await isTransitioning(group.windowId)) || (await isGroupSyncing(group.windowId))) {
+        return;
+      }
+      schedulePullChromeGroupsForWindow(group.windowId);
+    }
+    return;
+  }
+
+  const { windowId: mappedWindowId, spaceGroupId } = mapping;
+
+  if (isTabOrWindowClosing(undefined, mappedWindowId)) {
+    await removeChromeGroupMapping(mappedWindowId, group.id);
+    return;
+  }
+  if ((await isTransitioning(mappedWindowId)) || (await isGroupSyncing(mappedWindowId))) {
+    return;
+  }
+
+  const classifyMembers = async () => {
+    const [memberTabs, allOpenTabs] = await Promise.all([
+      db.tabs.where('groupId').equals(spaceGroupId).toArray(),
+      chrome.tabs.query({}).catch(() => [] as chrome.tabs.Tab[]),
+    ]);
+    const openTabById = new Map<number, chrome.tabs.Tab>();
+    for (const bt of allOpenTabs) {
+      if (typeof bt.id === 'number') {
+        openTabById.set(bt.id, bt);
+      }
+    }
+
+    const liveWindowMembers = memberTabs.filter(
+      (t) =>
+        typeof t.chromeTabId === 'number' &&
+        (!t.windowId || t.windowId === mappedWindowId)
+    );
+
+    const closedMembers: Tab[] = [];
+    const stillOpenInSameWindow: Tab[] = [];
+    const movedToOtherWindow: Tab[] = [];
+
+    for (const rec of liveWindowMembers) {
+      const openTab = openTabById.get(rec.chromeTabId!);
+      if (!openTab) {
+        closedMembers.push(rec);
+      } else if (openTab.windowId === mappedWindowId) {
+        stillOpenInSameWindow.push(rec);
+      } else {
+        movedToOtherWindow.push(rec);
+      }
+    }
+
+    return { closedMembers, stillOpenInSameWindow, movedToOtherWindow };
+  };
+
+  // Pre-lock race guard: immediately protect closed group tabs before waiting on withWindowLock
+  // so any concurrently executing performSyncWindowTabs unlinks them instead of deleting them.
+  const preCheck = await classifyMembers();
+  if (
+    preCheck.closedMembers.length > 0 &&
+    preCheck.stillOpenInSameWindow.length === 0 &&
+    preCheck.movedToOtherWindow.length === 0
+  ) {
+    await markTabsStashedFromStrip(preCheck.closedMembers.map((t) => t.chromeTabId!));
+  }
+
+  await withWindowLock(mappedWindowId, async () => {
+    if (isTabOrWindowClosing(undefined, mappedWindowId)) {
+      await removeChromeGroupMapping(mappedWindowId, group.id);
+      return;
+    }
+    if ((await isTransitioning(mappedWindowId)) || (await isGroupSyncing(mappedWindowId))) {
+      return;
+    }
+
+    const { closedMembers, stillOpenInSameWindow, movedToOtherWindow } = await classifyMembers();
+
+    // Case A: Native "Close group" -> stash closed member tabs as dormant, keep TabGroup intact
+    if (
+      closedMembers.length > 0 &&
+      stillOpenInSameWindow.length === 0 &&
+      movedToOtherWindow.length === 0
+    ) {
+      await markTabsStashedFromStrip(closedMembers.map((t) => t.chromeTabId!));
+      await db.transaction('rw', db.tabs, async () => {
+        await db.tabs
+          .where('id')
+          .anyOf(closedMembers.map((t) => t.id))
+          .modify({ chromeTabId: undefined, windowId: undefined });
+      });
+      await removeChromeGroupMapping(mappedWindowId, group.id);
+      return;
+    }
+
+    // Case B: Native "Ungroup" -> tabs remained open in this window; reconcile ungrouping cleanly
+    if (stillOpenInSameWindow.length > 0) {
+      await pullChromeGroupsForWindow(mappedWindowId, { alreadyLocked: true });
+      return;
+    }
+
+    // Case C: Moved to another window OR already safely unlinked by concurrent sync after preCheck
+    if (movedToOtherWindow.length > 0 || preCheck.closedMembers.length > 0) {
+      await removeChromeGroupMapping(mappedWindowId, group.id);
+      return;
+    }
+
+    await removeChromeGroupMapping(mappedWindowId, group.id);
+  });
 }
