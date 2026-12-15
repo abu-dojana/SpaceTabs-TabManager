@@ -13,22 +13,28 @@ export interface ChangelogRelease {
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
     version: '1.8.0',
-    title: 'Version 1.8.0 — Hybrid 2-Way Native Chrome Tab Groups Sync',
+    title:
+      'Version 1.8.0 — Native Chrome Tab Groups Sync, Suspended Tab Favicons & UI Polish',
     items: [
       {
         lead: 'Hybrid 2-Way Browser Tab Strip Sync:',
         description:
-          'Opt in via Settings → General or the Tabs ⋮ menu to mirror SpaceTabs groups as native colored, collapsible Chrome Tab Groups (using optional_permissions so existing Chrome Web Store installs stay enabled on update). Creating, renaming, recoloring, reordering, dragging tabs into/out of groups, or ungrouping in Chrome’s top bar stays in sync with SpaceTabs while keeping dormant tabs, space switching, and Google Drive sync intact.',
+          'Opt in via Settings → General or the Tabs ⋮ menu to mirror SpaceTabs groups as native colored, collapsible Chrome Tab Groups (using optional_permissions so existing Chrome Web Store installs stay enabled on update). Creating, renaming, recoloring, reordering, dragging tabs into/out of groups, or ungrouping in Chrome’s top bar stays in sync with SpaceTabs—and clicking native "Close group" safely keeps its tabs dormant across both Saved Spaces and Unsaved sessions, seamlessly re-linking when reopened.',
       },
       {
-        lead: 'Dual Collapse Modes (Independent & Synced):',
+        lead: 'Dual Collapse Modes & Slate Grey Preset:',
         description:
-          'Keep SpaceTabs card collapse independent by default—with a quick Collapse/Expand in Tab Strip button on each group card header and ⋮ menu—or enable "Sync Group Collapse with Browser Strip" in Settings → General for full 2-way collapse synchronization.',
+          'Keep SpaceTabs card collapse independent by default—with a quick Collapse/Expand in Tab Strip button on each group card—or turn on "Sync Group Collapse with Browser Strip" in Settings → General for full 2-way collapse sync. Also added Slate Grey (#64748b) as a 10th swatch aligned with Chrome’s 9 native group colors and automatic group assignment for middle-clicked child tabs.',
       },
       {
-        lead: 'Slate Grey Color Preset & Auto-Grouped Child Tabs:',
+        lead: 'Website Favicons & Startup Rehydration for Suspended Tabs:',
         description:
-          'Added Slate Grey (#64748b) as a 10th group swatch aligned with Chrome’s 9 native group colors, and automatically assign middle-clicked links opened inside a native Chrome Tab Group into the matching SpaceTabs group.',
+          'Suspended placeholder tabs now display a subtly dimmed (70% opacity) copy of the suspended website’s own favicon from Chrome’s local _favicon cache instead of the SpaceTabs logo, and automatically restore real page titles and website favicons on browser restart while keeping the underlying websites 100% sleeping.',
+      },
+      {
+        lead: 'Sidebar Unsaved Hover Stability:',
+        description:
+          'Fixed a subtle vertical layout shift that nudged the Spaces section downward when hovering Unsaved session rows in the left sidebar.',
       },
     ],
   },

@@ -4,6 +4,7 @@
  */
 
 export * from './tabManager/suspensionUrls';
+export * from './tabManager/rehydrateSuspended';
 export * from './tabManager/windowSpaces';
 export * from './tabManager/windowLocks';
 export * from './tabManager/tabSync';

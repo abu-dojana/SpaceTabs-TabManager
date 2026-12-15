@@ -22,6 +22,7 @@ import {
   cancelScheduledChromeGroupPull,
   clearWindowChromeGroupMappings,
   reconcileAllWindowsOnEnableOrStartup,
+  rehydrateSuspendedTabsInWindows,
 } from '@/services/tabManager';
 import {
   setupSuspensionAlarms,
@@ -258,7 +259,11 @@ export default defineBackground(() => {
         }
         setTimeout(() => {
           void reconcileAllWindowsOnEnableOrStartup();
-        }, 450);
+          void rehydrateSuspendedTabsInWindows();
+        }, 600);
+        setTimeout(() => {
+          void rehydrateSuspendedTabsInWindows();
+        }, 2000);
       } catch (err) {
         console.warn('[Background] Error initializing windows:', err);
       } finally {
@@ -331,6 +336,10 @@ export default defineBackground(() => {
       }
       await ensurePinnedIndexTab(window.id, false);
       await syncWindowTabsToUnsaved(window.id);
+      const createdWinId = window.id;
+      setTimeout(() => {
+        void rehydrateSuspendedTabsInWindows([createdWinId]);
+      }, 600);
     }
   });
 

@@ -98,7 +98,7 @@ export const UnsavedSessionsSection: React.FC<UnsavedSessionsSectionProps> = ({
                 : 'text-slate-300 hover:bg-slate-900 hover:text-slate-100 border border-transparent'
             }`}
           >
-            <div className="flex items-center gap-2.5 truncate">
+            <div className="flex items-center gap-2.5 truncate min-h-[22px]">
               <div className="w-2 h-2 rounded-full bg-slate-600" />
               <span className="truncate italic">Empty session</span>
             </div>
@@ -173,7 +173,7 @@ export const UnsavedSessionsSection: React.FC<UnsavedSessionsSectionProps> = ({
                     <span className="truncate italic font-medium">{uTitle}</span>
                   </div>
 
-                  <div className="flex items-center gap-0.5 flex-shrink-0">
+                  <div className="flex items-center gap-0.5 flex-shrink-0 h-[22px]">
                     {uTabs.length > 0 && (
                       <span className="min-w-[18px] h-4 px-1.5 inline-flex items-center justify-center rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 group-hover:hidden">
                         {uTabs.length}

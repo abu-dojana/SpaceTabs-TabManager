@@ -20,25 +20,58 @@ if (realUrl) {
   if (urlEl) urlEl.textContent = realUrl;
 }
 
-// Attach native favicon via Chrome's _favicon endpoint with stored favIconUrl fallback
+function setDocumentFavicon(href: string) {
+  document.querySelectorAll('link[rel*="icon"]').forEach((el) => el.remove());
+  const link = document.createElement('link');
+  link.id = 'suspended-favicon';
+  link.rel = 'icon';
+  link.href = href;
+  document.head.appendChild(link);
+}
+
+function renderDimmedFavicon(src: string, opacity = 0.7): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 32;
+        canvas.height = 32;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('No 2D context'));
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(img, 0, 0, 32, 32);
+        resolve(canvas.toDataURL('image/png'));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.onerror = () => reject(new Error('Failed to load favicon'));
+    img.src = src;
+  });
+}
+
+// Render a slightly dimmed (70% opacity) copy of the suspended website's favicon via Chrome's
+// built-in same-origin _favicon cache, with stored favIconUrl fallback (never the SpaceTabs logo).
 if (realUrl) {
   try {
     const chromeFaviconUrl = chrome.runtime.getURL(
       `/_favicon/?pageUrl=${encodeURIComponent(realUrl)}&size=32`
     );
-    const link = document.createElement('link');
-    link.rel = 'icon';
-    link.href =
-      favIconParam && favIconParam.startsWith('http') ? favIconParam : chromeFaviconUrl;
-    document.head.appendChild(link);
+    const hasHttpFav = Boolean(
+      favIconParam &&
+        (favIconParam.startsWith('http://') || favIconParam.startsWith('https://'))
+    );
 
-    if (favIconParam && favIconParam.startsWith('http')) {
-      const img = new Image();
-      img.onerror = () => {
-        link.href = chromeFaviconUrl;
-      };
-      img.src = favIconParam;
-    }
+    renderDimmedFavicon(chromeFaviconUrl, 0.7)
+      .then((dimmedDataUrl) => {
+        setDocumentFavicon(dimmedDataUrl);
+      })
+      .catch(() => {
+        if (hasHttpFav && favIconParam) {
+          setDocumentFavicon(favIconParam);
+        }
+      });
   } catch {
     // Ignore if running outside extension context
   }

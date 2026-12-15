@@ -112,12 +112,9 @@ export function isMeaningfulTitle(title?: string, realUrl?: string): boolean {
  */
 export function isValidWebFavicon(favIconUrl?: string): boolean {
   if (!favIconUrl) return false;
-  const trimmed = favIconUrl.trim();
+  const trimmed = favIconUrl.trim().toLowerCase();
   if (!trimmed) return false;
-  if (trimmed.startsWith('chrome-extension://')) {
-    return false;
-  }
-  return true;
+  return trimmed.startsWith('http://') || trimmed.startsWith('https://');
 }
 
 export function extractDomain(url?: string): string {

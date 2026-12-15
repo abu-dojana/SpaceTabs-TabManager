@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTabDomain, extractDomain } from '@/utils/urlFilter';
+import { formatTabDomain, extractDomain, isValidWebFavicon } from '@/utils/urlFilter';
 
 describe('formatTabDomain', () => {
   it('formats standard web domains and strips leading www.', () => {
@@ -34,5 +34,18 @@ describe('formatTabDomain', () => {
   it('preserves extractDomain behavior for tab grouping', () => {
     expect(extractDomain('https://www.arxiv.org/abs/1')).toBe('arxiv.org');
     expect(extractDomain('chrome://extensions/')).toBe('extensions');
+  });
+});
+
+describe('isValidWebFavicon', () => {
+  it('accepts only http/https favicon URLs and rejects data/extension/blob URIs', () => {
+    expect(isValidWebFavicon('https://www.youtube.com/favicon.ico')).toBe(true);
+    expect(isValidWebFavicon('http://localhost:3000/icon.png')).toBe(true);
+    expect(isValidWebFavicon('data:image/png;base64,iVBORw0KGgo=')).toBe(false);
+    expect(isValidWebFavicon('data:image/svg+xml,<svg/>')).toBe(false);
+    expect(isValidWebFavicon('chrome-extension://abc/icon-16.png')).toBe(false);
+    expect(isValidWebFavicon('blob:https://example.com/123')).toBe(false);
+    expect(isValidWebFavicon('')).toBe(false);
+    expect(isValidWebFavicon(undefined)).toBe(false);
   });
 });
