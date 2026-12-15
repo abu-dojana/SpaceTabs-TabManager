@@ -32,11 +32,11 @@
 ---
 
 > [!IMPORTANT]
-> **Development Discontinued (Final Release: v1.7.1)** — SpaceTabs remains live, tested, and stable for continued use.
+> **Development Discontinued (Final Release: v1.8.0)** — SpaceTabs remains live, tested, and stable for continued use.
 
 ## 📢 A Message from the Developer
 
-Hi, everyone! I am facing severe health crisis. I have been diagnosed with high blood pressure, pre diabetics, fatty liver, low testosterone, hyperthyroidism, stomach acid reflux and ulcer like symptoms, heart issues, back pain and lower back pain and eye issues and fatigue. I am also in financial instability and overall in dispair. At 26 (yes. unfortunately I am 26 now. turned in this december), when you think you need to work but your body, environment and mind fails you is deeply troubling. What I hated the most caught me the hardest. (probable you should hate good health and time and money. lol). I wonder if I will be able to get married and get my dream duck farm at the countryside, all while taking care of parents who are also sick and their heavy expectation on my head and trying hard. I wished to be healthy, tall and strong. Strong enough to defend what or who I care about.....anyways my troubling realities and insecurities and wishful thinking aside, About this Spacetabs: Tab manager Project, I have no choice but to discontinue development of this project. However this extension has been tested and found stable. I will not be shutting it down. The last update will be v1.7.1. You will be able to keep using it. Later if I survive, I will delegate the development to AI. Gemini Argon was good but discontinued. Use Gemini Carbon High or Neon extra. No Claude. Do not use orchastrators. Things need to be done:
+Hi, everyone! I am facing severe health crisis. I have been diagnosed with high blood pressure, pre diabetics, fatty liver, low testosterone, hyperthyroidism, stomach acid reflux and ulcer like symptoms, heart issues, back pain and lower back pain and eye issues and fatigue. I am also in financial instability and overall in dispair. At 26 (yes. unfortunately I am 26 now. turned in this december), when you think you need to work but your body, environment and mind fails you is deeply troubling. What I hated the most caught me the hardest. (probable you should hate good health and time and money. lol). I wonder if I will be able to get married and get my dream duck farm at the countryside, all while taking care of parents who are also sick and their heavy expectation on my head and trying hard. I wished to be healthy, tall and strong. Strong enough to defend what or who I care about.....anyways my troubling realities and insecurities and wishful thinking aside, About this Spacetabs: Tab manager Project, I have no choice but to discontinue development of this project. However this extension has been tested and found stable. I will not be shutting it down. The last update will be v1.8.0. You will be able to keep using it. Later if I survive, I will delegate the development to AI. Gemini Argon was good but discontinued. Use Gemini Carbon High or Neon extra. No Claude. Do not use orchastrators. Things need to be done:
 
 1. Ship for firefox.
 2. keep it stable.
@@ -47,7 +47,7 @@ However, Take care, drink water and exercise. You will not know when you die. pr
 ---
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-hero.png" alt="SpaceTabs v1.7.1 Dashboard — Obsidian Charcoal & Warm Peach Default Theme" width="100%" />
+  <img src="docs/screenshots/dashboard-hero.png" alt="SpaceTabs v1.8.0 Dashboard — Obsidian Charcoal & Warm Peach Default Theme" width="100%" />
 </p>
 
 ---
@@ -58,8 +58,8 @@ Modern workflows involve dozens or hundreds of tabs across projects, research se
 
 **SpaceTabs is designed differently:**
 - **Local-First & Unlimited:** Store as many spaces, tab groups, tabs, notes, tasks, and resources as you need. All data lives locally in your browser's IndexedDB.
-- **In-Canvas Tab Groups & Global Chat/AI Speed Dial:** Cluster tabs into collapsible color-coded groups with 1-click **Group by domain**, and pin your favorite AI assistants, messengers, and custom sites across all Spaces from a unified Speed Dial.
-- **Significantly Lower Memory Usage:** Suspends cold-restored tabs to lightweight placeholders until clicked and uses native Chromium `chrome.tabs.discard()` for idle open tabs—with a clear **Sleeping** badge and 1-click **Close from tab strip (keep saved in Space)**.
+- **Hybrid Tab Groups & Global Chat/AI Speed Dial:** Cluster tabs into collapsible color-coded groups with 1-click **Group by domain** and opt-in **2-way native Chrome Tab Groups sync**, and pin your favorite AI assistants, messengers, and custom sites across all Spaces from a unified Speed Dial.
+- **Significantly Lower Memory Usage:** Suspends cold-restored tabs to lightweight placeholders showing each site's dimmed favicon & real title until clicked, and uses native Chromium `chrome.tabs.discard()` for idle open tabs—with a clear **Sleeping** badge and 1-click **Close from tab strip (keep saved in Space)**.
 - **Private Cloud Backup & Portable Exports:** Sync directly with your personal Google Drive account using Google's minimal `drive.file` scope across Chrome, Brave, Edge, Vivaldi, and Arc, or export your workspace anytime as JSON or clickable HTML. No third-party servers, no middleman databases.
 
 ---
@@ -117,8 +117,10 @@ Modern workflows involve dozens or hundreds of tabs across projects, research se
 * **Workona-Style Multiple Unsaved Sessions:** Bucket open tabs into clean scratchpad sessions with domain summaries, 1-click Quick-Save, persistent Notes/Tasks/Resources, **Open in New Window**, and a quick **Open a New Window** button in the sidebar header.
 * **Non-Destructive Space Switching & Archive Drawer:** Switching Spaces cleanly stashes outgoing tabs and restores the target Space without losing work; Archive completed Spaces and restore them anytime from the bottom Archive drawer.
 
-### 🗂️ In-Canvas Tab Groups & Batch Management
-* **Collapsible Color-Coded Tab Groups:** Create groups (`+ Group`, batch **Group**, or per-tab menu) with 9 color swatches, full-bar click-to-collapse, double-click rename, drag-and-drop tab & group reordering, and 1-click **Open Group** / **Close from Strip**.
+### 🗂️ Tab Groups, Native Browser Strip Sync & Batch Management
+* **Collapsible Color-Coded Tab Groups:** Create groups (`+ Group`, batch **Group**, or per-tab menu) with 10 color swatches (including **Slate Grey** aligned with Chrome's 9 native group colors), full-bar click-to-collapse, double-click rename, drag-and-drop tab & group reordering, and 1-click **Open Group** / **Close from Strip**.
+* **Hybrid 2-Way Chrome Tab Groups Sync (Opt-In):** Enable via **Settings → General** or the Tabs `⋮` menu (using `optional_permissions` so existing installs stay enabled on update) to mirror SpaceTabs groups as native colored, collapsible Chrome Tab Groups. Creating, renaming, recoloring, reordering, dragging tabs into/out of groups, middle-clicking links inside a group, and ungrouping sync both ways—while clicking native **Close group** safely keeps tabs dormant across both Saved Spaces and Unsaved sessions and re-links seamlessly when reopened.
+* **Dual Collapse Modes:** Keep SpaceTabs card collapse independent by default (with a dedicated **Collapse / Expand in Tab Strip** button on each group card header and `⋮` menu), or enable **Sync Group Collapse with Browser Strip** in Settings → General for full 2-way collapse synchronization.
 * **1-Click "Group by Domain":** Automatically clusters multi-tab domains into colored groups while keeping single-tab domains in the Ungrouped tray, with a **Keep Grouped Tabs on Top** preference synced to Chrome's live tab strip.
 * **Per-Tab Domain Labels:** Crisp right-aligned website domain labels (`react.dev`, `figma.com`, `arxiv.org`) on every row that swap seamlessly to quick-action buttons on hover (toggleable in Settings).
 * **Overflow-Proof Contextual Batch Bar & Tab Stashing:** Multi-select checkboxes swap the header cleanly into a contextual batch bar with **Group**, **Move to** (existing or on-the-fly new Space), **Open Here**, **New Window**, **Close Strip** (close from Chrome's tab bar to free RAM while keeping tabs saved in your Space), and **Close duplicate tabs**.
@@ -140,7 +142,7 @@ Modern workflows involve dozens or hundreds of tabs across projects, research se
 * **Tasks Checklist:** Space-specific checklists with real-time completion progress bar, **All / Active / Completed** filters, due dates, and priority ordering.
 
 ### ⚡ Smart Memory Saver & Tab Suspension
-* **Lightweight Cold Restores & Native Discarding:** Restores dormant Space tabs as lightweight placeholders (`suspended.html`) and automatically unloads idle open tabs via Chromium's native `chrome.tabs.discard()`—displaying a subtle **`Sleeping`** badge without losing tab history or position.
+* **Lightweight Cold Restores & Website Favicons:** Restores dormant Space tabs as lightweight placeholders (`suspended.html`) displaying each site's own subtly dimmed (70% opacity) favicon from Chrome's local `_favicon` cache and real page title—automatically rehydrating unloaded suspended tabs on browser restart while keeping the underlying websites 100% sleeping—and unloads idle open tabs via Chromium's native `chrome.tabs.discard()` with a subtle **`Sleeping`** badge.
 * **Configurable Controls & Clean URL Recovery:** Choose inactivity timeouts (`15m`, `30m`, `1h`, `2h`), trigger **Suspend All Inactive Tabs Now**, or use **Restore All Suspended Tabs to Clean URLs** in Settings → General.
 * **Smart Exclusions:** Automatically protects active tabs, pinned tabs, audible tabs, and internal browser/extension pages.
 
@@ -151,7 +153,7 @@ Modern workflows involve dozens or hundreds of tabs across projects, research se
 * **Local JSON & Clickable HTML Export/Import:** Export full workspaces or individual Spaces as JSON or styled Netscape-compatible clickable HTML webpages, and import JSON/HTML backups or standard browser bookmark exports.
 
 ### 🎨 Themes & Customization
-* **Default v1.7.1 Look & Independent Zones:** Ships with **All Dark • Obsidian Charcoal + Warm Peach (`#f5be86`)**, with 1-click presets (**All Dark**, **Split Mode**, **All Light**) and independent Sidebar & Canvas light/dark controls.
+* **Default v1.8.0 Look & Independent Zones:** Ships with **All Dark • Obsidian Charcoal + Warm Peach (`#f5be86`)**, with 1-click presets (**All Dark**, **Split Mode**, **All Light**) and independent Sidebar & Canvas light/dark controls.
 * **13 Curated Atmospheric Surface Palettes:**
   * **7 Dark Mode Palettes:**
     * **Obsidian Charcoal *(Default)*:** Minimalist 4-tier matte Carbon Graphite (`#0a0a0c` canvas / `#131316` cards / `#26262b` borders).
