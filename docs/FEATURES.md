@@ -1,6 +1,6 @@
 # SpaceTabs — Complete Feature Documentation & User Manual
 
-> **SpaceTabs** is a local-first, privacy-focused, unlimited tab and workspace manager for Chromium browsers (Chrome, Brave, Edge, Opera, Vivaldi), built with Manifest V3, React 18, TypeScript, Dexie (IndexedDB), and Tailwind CSS.
+> **SpaceTabs** is a local-first, privacy-focused, unlimited tab and workspace manager with **built-in 2-way Google Drive cloud sync** for Chromium browsers (Chrome, Brave, Edge, Opera, Vivaldi), built with Manifest V3, React 18, TypeScript, Dexie (IndexedDB), and Tailwind CSS.
 
 ---
 
@@ -26,7 +26,7 @@
 
 SpaceTabs is designed as a **direct, privacy-respecting alternative to Workona and Toby**, removing artificial paywalls, subscription fees, and third-party cloud data harvesting.
 
-* **100% Local-First:** All spaces, tabs, notes, tasks, and bookmarks live primarily inside your browser's high-speed **IndexedDB** database (`spacetabs_db`). The extension functions fully offline with zero internet connection required.
+* **Local-First with Optional 2-Way Google Drive Sync:** All spaces, tabs, tab groups, notes, tasks, and resources live locally inside your browser's high-speed **IndexedDB** database (`spacetabs_db`) so SpaceTabs works instantaneously offline—and you can enable automatic bi-directional **Google Drive cloud sync** anytime to keep all your devices seamlessly in sync via your own Google Drive (`drive.file` scope, zero third-party servers).
 * **Anchor Tab Protection:** The SpaceTabs Dashboard is automatically anchored at **pinned tab #0** of your browser window. Switching spaces or closing tabs will never accidentally close your active dashboard.
 * **Manifest V3 Compliant:** Engineered according to Google's strictest extension standards, utilizing modern service worker alarms, transition locks, and non-blocking asynchronous APIs.
 

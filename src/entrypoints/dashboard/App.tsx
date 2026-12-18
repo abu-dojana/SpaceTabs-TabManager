@@ -229,7 +229,7 @@ export default function App() {
           >
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] opacity-75">
-                SpaceTabs: Tab Manager • Free, Unlimited & Local-First Workspace •
+                SpaceTabs: Tab Manager • Free, Unlimited, Local-First + Drive Sync •
               </span>
               <button
                 onClick={() => setSettingsOpen(true, 'about', 'whats-new')}

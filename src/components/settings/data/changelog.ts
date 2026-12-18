@@ -12,6 +12,28 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: '1.8.1',
+    title:
+      'Version 1.8.1 — "Back to Tabs" Idle Timers & Inline Toggles for Resources, Notes & Tasks',
+    items: [
+      {
+        lead: '"Back to Tabs" Timer & Inline Toggle Across Workspace Views:',
+        description:
+          'Extended the idle auto-return timer beyond Chat to Resources, Notes, and Tasks so you never get lost or forget which tab view you left open. Resources and Tasks place a compact sticky "Back to Tabs" + countdown & ON/OFF toggle card in the top-left gutter (automatically adapting to an inline header bar on narrow windows or when the Right Floating Panel is open), while Notes places the button, countdown, and toggle in a clean horizontal bar directly beneath the NOTES header and flushes pending edits automatically before switching.',
+      },
+      {
+        lead: 'Independent Per-View Auto-Return Timers & Smart Pause:',
+        description:
+          'Configure independent idle countdown presets (15s / 30s / 1 min / 2 min / 5 min / Never) for Chat, Resources, Notes, and Tasks in Settings → General (defaults: Chat 15s, Resources 30s, Notes 15s, Tasks 15s after a 15s idle grace period). Flipping an inline toggle OFF pauses auto-return for that view persistently while remembering your chosen duration when turned back ON, and timers automatically pause during open modals, dropdowns, active saves, or inline edits.',
+      },
+      {
+        lead: 'Clean-Canvas Visibility Controls in Settings:',
+        description:
+          'Added two independent toggles in Settings → General ("Show Back to Tabs Button & Timer" and "Show Inline Auto-Return Toggle") so you can hide just the switch or hide the entire inline control in Resources, Notes, and Tasks for a cleaner canvas while enabled timers continue running in the background.',
+      },
+    ],
+  },
+  {
     version: '1.8.0',
     title:
       'Version 1.8.0 — Native Chrome Tab Groups Sync, Suspended Tab Favicons & UI Polish',
