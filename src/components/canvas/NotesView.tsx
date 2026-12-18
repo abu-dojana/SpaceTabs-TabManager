@@ -3,6 +3,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
 import { UNSAVED_SPACE_ID } from '@/db/schema';
 import { useUIStore } from '@/store/uiStore';
+import { useUserSettings } from '@/hooks/useUserSettings';
+import {
+  getEffectiveAutoReturnSeconds,
+  setViewAutoReturn,
+} from '@/services/settings';
 import { FileText, Plus } from 'lucide-react';
 import { MarkdownRenderer } from './notes/markdown/MarkdownRenderer';
 import { useNoteEditor } from './notes/useNoteEditor';
@@ -10,9 +15,11 @@ import { NotesList } from './notes/NotesList';
 import { NoteTopToolbar } from './notes/NoteTopToolbar';
 import { FormattingToolbar } from './notes/FormattingToolbar';
 import { DeleteNoteModal } from './notes/DeleteNoteModal';
+import { useViewIdleReturn } from './hooks/useViewIdleReturn';
 
 export const NotesView: React.FC = () => {
-  const { activeSpaceId, searchQuery } = useUIStore();
+  const { activeSpaceId, searchQuery, setActiveView } = useUIStore();
+  const settings = useUserSettings();
   const targetSpaceId = activeSpaceId || UNSAVED_SPACE_ID;
 
   // Active space metadata
@@ -133,8 +140,34 @@ export const NotesView: React.FC = () => {
     );
   };
 
+  const handleBackToTabs = async () => {
+    await flushSave();
+    setActiveView('tabs');
+  };
+
+  const notesAutoReturn = settings.autoReturn.views.notes;
+  const { remainingSeconds, recordActivity } = useViewIdleReturn({
+    configuredSeconds: getEffectiveAutoReturnSeconds(notesAutoReturn),
+    isPaused: confirmDeleteId !== null || saveStatus === 'saving',
+    onExpire: () => {
+      void handleBackToTabs();
+    },
+  });
+
+  const handleToggleAutoReturn = () => {
+    void setViewAutoReturn('notes', { enabled: !notesAutoReturn.enabled });
+  };
+
   return (
-    <div className="flex-1 flex h-full overflow-hidden select-none">
+    <div
+      onPointerDown={recordActivity}
+      onKeyDown={recordActivity}
+      onWheel={recordActivity}
+      onDragStart={recordActivity}
+      onInput={recordActivity}
+      onPaste={recordActivity}
+      className="flex-1 flex h-full overflow-hidden select-none"
+    >
       {/* Left Sidebar: Notes List */}
       <NotesList
         notes={filteredNotes}
@@ -144,6 +177,18 @@ export const NotesView: React.FC = () => {
         onRequestDeleteNote={(id) => setConfirmDeleteId(id)}
         onReorderNotes={handleReorderNotes}
         onSortNotes={handleSortNotes}
+        backToTabs={{
+          viewLabel: 'Notes',
+          enabled: notesAutoReturn.enabled,
+          configuredDurationSeconds: notesAutoReturn.seconds,
+          remainingSeconds,
+          showButton: settings.autoReturn.showBackToTabsButton,
+          showToggle: settings.autoReturn.showInlineToggle,
+          onBackToTabs: () => {
+            void handleBackToTabs();
+          },
+          onToggleAutoReturn: handleToggleAutoReturn,
+        }}
       />
 
       {/* Main Workspace Area: Active Note Editor & Preview */}

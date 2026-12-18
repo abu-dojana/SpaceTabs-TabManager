@@ -6,6 +6,33 @@ import { downloadFile } from '@/utils/download';
 import { stripRuntimeTabFields } from './driveSync';
 import { buildWorkspaceHtml, type ExportFormat } from './spaces/spaceExport';
 import { importSpacesFromFile, type ImportResult } from './spaces/spaceImport';
+import {
+  DEFAULT_AUTO_RETURN_SETTINGS,
+  getEffectiveAutoReturnSeconds,
+  isValidAutoReturnDuration,
+  normalizeAutoReturnSettings,
+  type AutoReturnDurationSeconds,
+  type AutoReturnSettings,
+  type AutoReturnView,
+  type ChatAutoReturnSeconds,
+  type ViewAutoReturnConfig,
+} from './autoReturnSettings';
+
+export {
+  AUTO_RETURN_VIEWS,
+  DEFAULT_AUTO_RETURN_SETTINGS,
+  VALID_AUTO_RETURN_DURATIONS,
+  VALID_CHAT_AUTO_RETURN_SECONDS,
+  formatAutoReturnDurationLabel,
+  formatAutoReturnDurationSummary,
+  getEffectiveAutoReturnSeconds,
+  normalizeAutoReturnSettings,
+  type AutoReturnDurationSeconds,
+  type AutoReturnSettings,
+  type AutoReturnView,
+  type ChatAutoReturnSeconds,
+  type ViewAutoReturnConfig,
+} from './autoReturnSettings';
 
 export type DarkPalette =
   | 'slate'
@@ -16,20 +43,12 @@ export type DarkPalette =
   | 'forest'
   | 'purplespace';
 export type LightPalette = 'snow' | 'zinc' | 'sky' | 'mint' | 'sakura' | 'serenity';
-export type ChatAutoReturnSeconds = 0 | 15 | 30 | 60 | 120;
-
-export const VALID_CHAT_AUTO_RETURN_SECONDS: readonly ChatAutoReturnSeconds[] = [
-  15,
-  30,
-  60,
-  120,
-  0,
-];
 
 export interface UserSettings {
   autoSuspendEnabled: boolean;
   idleThresholdMinutes: number;
   chatAutoReturnSeconds: ChatAutoReturnSeconds;
+  autoReturn: AutoReturnSettings;
   defaultOpenInNewWindow: boolean;
   discardOnSpaceSwitch: boolean;
   showTabFavicons: boolean;
@@ -55,7 +74,8 @@ export const DEFAULT_ACCENT_COLOR = '#f5be86';
 export const DEFAULT_SETTINGS: UserSettings = {
   autoSuspendEnabled: true,
   idleThresholdMinutes: 15,
-  chatAutoReturnSeconds: 30,
+  chatAutoReturnSeconds: 15,
+  autoReturn: DEFAULT_AUTO_RETURN_SETTINGS,
   defaultOpenInNewWindow: false,
   discardOnSpaceSwitch: true,
   showTabFavicons: true,
@@ -79,6 +99,49 @@ export const DEFAULT_SETTINGS: UserSettings = {
 const SETTINGS_STORAGE_KEY = 'spacetabs_user_settings';
 
 /**
+ * Pure normalizer ensuring persisted or storage-event UserSettings always have valid fields
+ * and deep-merged autoReturn configuration.
+ */
+export function normalizeUserSettings(rawInput: Record<string, any> | undefined | null): UserSettings {
+  if (!rawInput || typeof rawInput !== 'object') {
+    return {
+      ...DEFAULT_SETTINGS,
+      autoReturn: normalizeAutoReturnSettings(undefined),
+    };
+  }
+  const raw = { ...rawInput };
+  if (raw.darkPalette === 'espresso') {
+    raw.darkPalette = 'obsidian';
+  }
+  if (raw.lightPalette === 'paper') {
+    raw.lightPalette = 'snow';
+  }
+  const merged: UserSettings = { ...DEFAULT_SETTINGS, ...raw };
+  if (typeof merged.showSectionActiveDot !== 'boolean') {
+    merged.showSectionActiveDot = true;
+  }
+  if (typeof merged.groupedTabsOnTop !== 'boolean') {
+    merged.groupedTabsOnTop = true;
+  }
+  if (typeof merged.syncChromeTabGroups !== 'boolean') {
+    merged.syncChromeTabGroups = false;
+  }
+  if (typeof merged.syncTabGroupCollapseWithStrip !== 'boolean') {
+    merged.syncTabGroupCollapseWithStrip = false;
+  }
+  if (typeof merged.showTabDomain !== 'boolean') {
+    merged.showTabDomain = true;
+  }
+  const normalizedAutoReturn = normalizeAutoReturnSettings(
+    raw.autoReturn,
+    raw.chatAutoReturnSeconds
+  );
+  merged.autoReturn = normalizedAutoReturn;
+  merged.chatAutoReturnSeconds = getEffectiveAutoReturnSeconds(normalizedAutoReturn.views.chat);
+  return merged;
+}
+
+/**
  * Retrieves persisted user settings from chrome.storage.local
  */
 export async function getUserSettings(): Promise<UserSettings> {
@@ -91,39 +154,14 @@ export async function getUserSettings(): Promise<UserSettings> {
           raw.discardOnSpaceSwitch = true;
         }
         delete raw.nativeCleanUrlSuspension;
-        await chrome.storage.local.set({ [SETTINGS_STORAGE_KEY]: { ...DEFAULT_SETTINGS, ...raw } });
+        await chrome.storage.local.set({ [SETTINGS_STORAGE_KEY]: normalizeUserSettings(raw) });
       }
-      if (raw.darkPalette === 'espresso') {
-        raw.darkPalette = 'obsidian';
-      }
-      if (raw.lightPalette === 'paper') {
-        raw.lightPalette = 'snow';
-      }
-      const merged: UserSettings = { ...DEFAULT_SETTINGS, ...raw };
-      if (typeof merged.showSectionActiveDot !== 'boolean') {
-        merged.showSectionActiveDot = true;
-      }
-      if (typeof merged.groupedTabsOnTop !== 'boolean') {
-        merged.groupedTabsOnTop = true;
-      }
-      if (typeof merged.syncChromeTabGroups !== 'boolean') {
-        merged.syncChromeTabGroups = false;
-      }
-      if (typeof merged.syncTabGroupCollapseWithStrip !== 'boolean') {
-        merged.syncTabGroupCollapseWithStrip = false;
-      }
-      if (typeof merged.showTabDomain !== 'boolean') {
-        merged.showTabDomain = true;
-      }
-      if (!VALID_CHAT_AUTO_RETURN_SECONDS.includes(merged.chatAutoReturnSeconds)) {
-        merged.chatAutoReturnSeconds = 30;
-      }
-      return merged;
+      return normalizeUserSettings(raw);
     }
   } catch (err) {
     console.warn('Failed to load user settings from storage:', err);
   }
-  return DEFAULT_SETTINGS;
+  return normalizeUserSettings(undefined);
 }
 
 /**
@@ -131,13 +169,96 @@ export async function getUserSettings(): Promise<UserSettings> {
  */
 export async function updateUserSettings(partial: Partial<UserSettings>): Promise<UserSettings> {
   const current = await getUserSettings();
-  const updated: UserSettings = { ...current, ...partial };
+  const nextRaw: UserSettings = { ...current, ...partial };
+
+  // Keep legacy `chatAutoReturnSeconds` and `autoReturn.views.chat` bidirectionally synced
+  if (partial.autoReturn !== undefined) {
+    const normalizedAutoReturn = normalizeAutoReturnSettings(
+      partial.autoReturn,
+      nextRaw.chatAutoReturnSeconds
+    );
+    nextRaw.autoReturn = normalizedAutoReturn;
+    nextRaw.chatAutoReturnSeconds = getEffectiveAutoReturnSeconds(normalizedAutoReturn.views.chat);
+  } else if (partial.chatAutoReturnSeconds !== undefined) {
+    const secs = partial.chatAutoReturnSeconds;
+    const prevChat = current.autoReturn.views.chat;
+    const nextChat: ViewAutoReturnConfig =
+      secs === 0
+        ? { enabled: false, seconds: prevChat.seconds }
+        : {
+            enabled: true,
+            seconds: isValidAutoReturnDuration(secs) ? secs : prevChat.seconds,
+          };
+    nextRaw.autoReturn = {
+      ...current.autoReturn,
+      views: {
+        ...current.autoReturn.views,
+        chat: nextChat,
+      },
+    };
+    nextRaw.chatAutoReturnSeconds = getEffectiveAutoReturnSeconds(nextChat);
+  }
+
+  const updated = normalizeUserSettings(nextRaw);
   try {
     await chrome.storage.local.set({ [SETTINGS_STORAGE_KEY]: updated });
   } catch (err) {
     console.error('Failed to save user settings:', err);
   }
   return updated;
+}
+
+/**
+ * Updates a single view's auto-return enabled flag and/or countdown duration while
+ * preserving the remembered duration when toggled OFF.
+ */
+export async function setViewAutoReturn(
+  view: AutoReturnView,
+  patch: Partial<ViewAutoReturnConfig>
+): Promise<UserSettings> {
+  const current = await getUserSettings();
+  const prevView = current.autoReturn.views[view];
+  const nextSeconds: AutoReturnDurationSeconds =
+    patch.seconds !== undefined && isValidAutoReturnDuration(patch.seconds)
+      ? patch.seconds
+      : prevView.seconds;
+  const nextEnabled =
+    typeof patch.enabled === 'boolean' ? patch.enabled : prevView.enabled;
+
+  return updateUserSettings({
+    autoReturn: {
+      ...current.autoReturn,
+      views: {
+        ...current.autoReturn.views,
+        [view]: {
+          enabled: nextEnabled,
+          seconds: nextSeconds,
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Updates inline Back-to-Tabs UI visibility preferences (button/timer and toggle switch).
+ */
+export async function updateAutoReturnUiSettings(
+  patch: Partial<Pick<AutoReturnSettings, 'showBackToTabsButton' | 'showInlineToggle'>>
+): Promise<UserSettings> {
+  const current = await getUserSettings();
+  return updateUserSettings({
+    autoReturn: {
+      ...current.autoReturn,
+      showBackToTabsButton:
+        typeof patch.showBackToTabsButton === 'boolean'
+          ? patch.showBackToTabsButton
+          : current.autoReturn.showBackToTabsButton,
+      showInlineToggle:
+        typeof patch.showInlineToggle === 'boolean'
+          ? patch.showInlineToggle
+          : current.autoReturn.showInlineToggle,
+    },
+  });
 }
 
 /**

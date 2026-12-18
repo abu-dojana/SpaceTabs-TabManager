@@ -6,6 +6,9 @@ import { useUIStore } from '@/store/uiStore';
 import {
   getUserSettings,
   updateUserSettings,
+  setViewAutoReturn,
+  updateAutoReturnUiSettings,
+  formatAutoReturnDurationLabel,
   exportAllSpacesBackup,
   importSpacesBackup,
   purgeStaleUnsavedTabs,
@@ -14,6 +17,7 @@ import {
   type UserSettings,
   type DarkPalette,
   type LightPalette,
+  type AutoReturnView,
   type ChatAutoReturnSeconds,
   DEFAULT_SETTINGS,
 } from '@/services/settings';
@@ -240,16 +244,30 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
     showToast(`Idle threshold set to ${minutes}m`);
   };
 
-  const handleSelectChatAutoReturn = async (seconds: ChatAutoReturnSeconds) => {
-    const updated = await updateUserSettings({ chatAutoReturnSeconds: seconds });
+  const handleSelectViewAutoReturn = async (
+    view: AutoReturnView,
+    seconds: ChatAutoReturnSeconds
+  ) => {
+    const updated = await setViewAutoReturn(
+      view,
+      seconds === 0 ? { enabled: false } : { enabled: true, seconds }
+    );
     setSettings(updated);
-    const label =
+    const viewName = view.charAt(0).toUpperCase() + view.slice(1);
+    showToast(
       seconds === 0
-        ? 'disabled'
-        : seconds < 60
-        ? `${seconds}s`
-        : `${seconds / 60} min`;
-    showToast(seconds === 0 ? 'Chat auto-return disabled' : `Chat auto-return set to ${label}`);
+        ? `${viewName} auto-return disabled`
+        : `${viewName} auto-return set to ${formatAutoReturnDurationLabel(seconds)}`
+    );
+  };
+
+  const handleToggleAutoReturnUi = async (
+    field: 'showBackToTabsButton' | 'showInlineToggle'
+  ) => {
+    const nextVal = !settings.autoReturn[field];
+    const updated = await updateAutoReturnUiSettings({ [field]: nextVal });
+    setSettings(updated);
+    showToast('Setting saved');
   };
 
   const handleSidebarThemeChange = async (theme: 'dark' | 'light') => {
@@ -489,7 +507,8 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
     handleToggleChromeTabGroups,
     chromeTabGroupsSupported: isChromeTabGroupsApiSupported(),
     handleSelectThreshold,
-    handleSelectChatAutoReturn,
+    handleSelectViewAutoReturn,
+    handleToggleAutoReturnUi,
     handleSidebarThemeChange,
     handleSidebarWidthChange,
     handleRightPanelWidthChange,

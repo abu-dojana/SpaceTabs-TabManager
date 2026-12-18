@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   getUserSettings,
+  normalizeUserSettings,
   DEFAULT_SETTINGS,
   type UserSettings,
 } from '@/services/settings';
@@ -24,10 +25,7 @@ export function useUserSettings(): UserSettings {
       areaName: string
     ) => {
       if (areaName === 'local' && changes[SETTINGS_STORAGE_KEY]?.newValue) {
-        setSettings({
-          ...DEFAULT_SETTINGS,
-          ...changes[SETTINGS_STORAGE_KEY].newValue,
-        });
+        setSettings(normalizeUserSettings(changes[SETTINGS_STORAGE_KEY].newValue));
       }
     };
 

@@ -3,8 +3,15 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db';
 import { type Task, UNSAVED_SPACE_ID } from '@/db/schema';
 import { useUIStore } from '@/store/uiStore';
+import { useUserSettings } from '@/hooks/useUserSettings';
+import {
+  getEffectiveAutoReturnSeconds,
+  setViewAutoReturn,
+} from '@/services/settings';
 import { recordTombstone, recordTombstones } from '@/services/driveSync';
 import { formatDueDateBadge } from '@/utils/time';
+import { useViewIdleReturn } from './hooks/useViewIdleReturn';
+import { CanvasAutoReturnLayout } from './CanvasAutoReturnLayout';
 import {
   CheckSquare,
   Square,
@@ -23,7 +30,8 @@ import {
 } from 'lucide-react';
 
 export const TasksView: React.FC = () => {
-  const { activeSpaceId, searchQuery } = useUIStore();
+  const { activeSpaceId, searchQuery, setActiveView } = useUIStore();
+  const settings = useUserSettings();
   const targetSpaceId = activeSpaceId || UNSAVED_SPACE_ID;
 
   // Active space metadata
@@ -226,8 +234,31 @@ export const TasksView: React.FC = () => {
     setDraggingTaskId(null);
   };
 
+  const tasksAutoReturn = settings.autoReturn.views.tasks;
+  const { remainingSeconds, recordActivity } = useViewIdleReturn({
+    configuredSeconds: getEffectiveAutoReturnSeconds(tasksAutoReturn),
+    isPaused: editingTaskId !== null || newText.trim().length > 0,
+    onExpire: () => setActiveView('tabs'),
+  });
+
+  const handleToggleAutoReturn = () => {
+    void setViewAutoReturn('tasks', { enabled: !tasksAutoReturn.enabled });
+  };
+
   return (
-    <div className="px-8 py-6 max-w-3xl mx-auto w-full select-none pb-32 relative overflow-visible">
+    <CanvasAutoReturnLayout
+      innerContentWidthPx={704}
+      maxWidthClass="max-w-3xl"
+      viewLabel="Tasks"
+      enabled={tasksAutoReturn.enabled}
+      configuredDurationSeconds={tasksAutoReturn.seconds}
+      remainingSeconds={remainingSeconds}
+      showButton={settings.autoReturn.showBackToTabsButton}
+      showToggle={settings.autoReturn.showInlineToggle}
+      onBackToTabs={() => setActiveView('tabs')}
+      onToggleAutoReturn={handleToggleAutoReturn}
+      onActivity={recordActivity}
+    >
       {/* Top Banner / Progress Block */}
       <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-5 shadow-sm mb-6">
         <div className="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-4">
@@ -498,6 +529,6 @@ export const TasksView: React.FC = () => {
           </div>
         )}
       </div>
-    </div>
+    </CanvasAutoReturnLayout>
   );
 };

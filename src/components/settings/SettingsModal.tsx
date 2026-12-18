@@ -160,7 +160,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 chromeTabGroupsSupported={c.chromeTabGroupsSupported}
                 onToggle={c.handleToggle}
                 onToggleChromeTabGroups={c.handleToggleChromeTabGroups}
-                onSelectChatAutoReturn={c.handleSelectChatAutoReturn}
+                onSelectViewAutoReturn={c.handleSelectViewAutoReturn}
+                onToggleAutoReturnUi={c.handleToggleAutoReturnUi}
                 onRestoreAllSuspended={c.handleRestoreAllSuspended}
               />
             )}

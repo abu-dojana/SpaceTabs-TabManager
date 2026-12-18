@@ -4,13 +4,19 @@ import { db } from '@/db';
 import { type ResourceItem, UNSAVED_SPACE_ID } from '@/db/schema';
 import { useUIStore } from '@/store/uiStore';
 import { useUserSettings } from '@/hooks/useUserSettings';
+import {
+  getEffectiveAutoReturnSeconds,
+  setViewAutoReturn,
+} from '@/services/settings';
 import { Bookmark, Plus, Folder, FolderPlus, ArrowDownAZ } from 'lucide-react';
 import { useResourceActions } from './resources/useResourceActions';
 import { ResourceSectionCard } from './resources/ResourceSectionCard';
 import { ResourceModal } from './resources/ResourceModal';
+import { useViewIdleReturn } from './hooks/useViewIdleReturn';
+import { CanvasAutoReturnLayout } from './CanvasAutoReturnLayout';
 
 export const ResourcesView: React.FC = () => {
-  const { activeSpaceId, searchQuery } = useUIStore();
+  const { activeSpaceId, searchQuery, setActiveView } = useUIStore();
   const targetSpaceId = activeSpaceId || UNSAVED_SPACE_ID;
 
   // Active space metadata
@@ -130,8 +136,37 @@ export const ResourcesView: React.FC = () => {
     itemsBySection,
   });
 
+  const resourcesAutoReturn = settings.autoReturn.views.resources;
+  const { remainingSeconds, recordActivity } = useViewIdleReturn({
+    configuredSeconds: getEffectiveAutoReturnSeconds(resourcesAutoReturn),
+    isPaused:
+      resourceModal.isOpen ||
+      isAddingSection ||
+      editingSectionId !== null ||
+      activeSectionMenuId !== null ||
+      activeItemMenuId !== null ||
+      addOpenTabSectionId !== null,
+    onExpire: () => setActiveView('tabs'),
+  });
+
+  const handleToggleAutoReturn = () => {
+    void setViewAutoReturn('resources', { enabled: !resourcesAutoReturn.enabled });
+  };
+
   return (
-    <div className="px-8 py-6 max-w-4xl mx-auto w-full select-none pb-32 relative overflow-visible">
+    <CanvasAutoReturnLayout
+      innerContentWidthPx={832}
+      maxWidthClass="max-w-4xl"
+      viewLabel="Resources"
+      enabled={resourcesAutoReturn.enabled}
+      configuredDurationSeconds={resourcesAutoReturn.seconds}
+      remainingSeconds={remainingSeconds}
+      showButton={settings.autoReturn.showBackToTabsButton}
+      showToggle={settings.autoReturn.showInlineToggle}
+      onBackToTabs={() => setActiveView('tabs')}
+      onToggleAutoReturn={handleToggleAutoReturn}
+      onActivity={recordActivity}
+    >
       {/* Top Banner / Header Info */}
       <div className="flex items-center justify-between mb-6 pb-3 border-b border-slate-800">
         <div className="flex items-center gap-3">
@@ -319,6 +354,6 @@ export const ResourcesView: React.FC = () => {
         }
         onSubmit={handleSaveResource}
       />
-    </div>
+    </CanvasAutoReturnLayout>
   );
 };

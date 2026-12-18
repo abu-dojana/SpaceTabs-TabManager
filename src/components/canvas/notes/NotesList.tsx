@@ -4,6 +4,10 @@ import { formatRelativeTime } from '@/utils/time';
 import { useFixedPopover } from '@/hooks/useFixedPopover';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import {
+  BackToTabsControl,
+  type BackToTabsControlProps,
+} from '../BackToTabsControl';
+import {
   FileText,
   Plus,
   Trash2,
@@ -23,6 +27,7 @@ interface NotesListProps {
   onRequestDeleteNote: (noteId: string) => void;
   onReorderNotes: (fromId: string, toId: string, position: 'top' | 'bottom') => void;
   onSortNotes: (mode: 'az' | 'za' | 'updated' | 'created') => void;
+  backToTabs?: Omit<BackToTabsControlProps, 'variant'>;
 }
 
 export const NotesList: React.FC<NotesListProps> = ({
@@ -33,6 +38,7 @@ export const NotesList: React.FC<NotesListProps> = ({
   onRequestDeleteNote,
   onReorderNotes,
   onSortNotes,
+  backToTabs,
 }) => {
   const [draggingNoteId, setDraggingNoteId] = React.useState<string | null>(null);
   const [dragOverNoteId, setDragOverNoteId] = React.useState<string | null>(null);
@@ -140,6 +146,9 @@ export const NotesList: React.FC<NotesListProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Back to Tabs + Auto-Return Countdown & Inline Toggle Bar */}
+      {backToTabs && <BackToTabsControl variant="sidebar-bar" {...backToTabs} />}
 
       {/* Notes Cards List */}
       <div className="flex-1 overflow-y-auto divide-y divide-slate-800/40 p-2 space-y-1">
