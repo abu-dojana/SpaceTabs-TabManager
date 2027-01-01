@@ -67,7 +67,11 @@ Use these exact justifications to ensure smooth approval:
 
 #### 5. Permission: `favicon`
 * **Justification to enter:**
-  > *"Required to display high-resolution website favicons inside the SpaceTabs workspace dashboard, helping users visually identify open and saved tabs."*
+  > *"Required to display high-resolution website favicons inside the SpaceTabs workspace dashboard and on lightweight suspended placeholder tabs, helping users visually identify open, sleeping, and saved tabs."*
+
+#### 6. Optional Permission: `tabGroups`
+* **Justification to enter:**
+  > *"Requested optionally only when the user enables \"Sync Tab Groups with Browser Tab Strip\" in Settings → General or the Tabs menu. Required to mirror SpaceTabs workspace tab groups as native colored, collapsible Chrome Tab Groups (setting titles, colors, order, and collapse state) and to sync native browser tab group changes (creating, renaming, recoloring, reordering, ungrouping, or closing groups) back into the SpaceTabs dashboard. All tab group operations run locally in the browser."*
 
 ---
 
