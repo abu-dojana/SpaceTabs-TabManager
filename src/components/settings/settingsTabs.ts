@@ -12,6 +12,7 @@ export interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTab?: SettingsTabId;
+  isPopup?: boolean;
 }
 
 export interface ToastMessage {

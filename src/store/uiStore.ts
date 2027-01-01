@@ -21,6 +21,7 @@ interface UIState {
   showSectionActiveDot: boolean;
   selectedSection: string | null;
   patreonUrl: string;
+  isOnboardingOpen: boolean;
   isSettingsOpen: boolean;
   settingsTab: 'general' | 'appearance' | 'suspension' | 'cloud' | 'backup' | 'shortcuts' | 'about' | 'contact';
   settingsScrollTarget: string | null;
@@ -44,6 +45,7 @@ interface UIState {
   setShowSectionActiveDot: (show: boolean) => void;
   setSelectedSection: (section: string | null) => void;
   setPatreonUrl: (url: string) => void;
+  setOnboardingOpen: (open: boolean) => void;
   setSettingsOpen: (
     open: boolean,
     tab?: 'general' | 'appearance' | 'suspension' | 'cloud' | 'backup' | 'shortcuts' | 'about' | 'contact',
@@ -71,10 +73,12 @@ export const useUIStore = create<UIState>((set) => ({
   showSectionActiveDot: true,
   selectedSection: null,
   patreonUrl: 'https://www.patreon.com/abudojana',
+  isOnboardingOpen: false,
   isSettingsOpen: false,
   settingsTab: 'general',
   settingsScrollTarget: null,
   setPatreonUrl: (url) => set({ patreonUrl: url }),
+  setOnboardingOpen: (open) => set({ isOnboardingOpen: open }),
 
   setActiveSpaceId: (id) =>
     set({ activeSpaceId: id, selectedTabIds: new Set(), searchQuery: '' }),

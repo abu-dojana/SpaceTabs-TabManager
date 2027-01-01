@@ -45,6 +45,7 @@ export type DarkPalette =
 export type LightPalette = 'snow' | 'zinc' | 'sky' | 'mint' | 'sakura' | 'serenity';
 
 export interface UserSettings {
+  pinDashboardTab: boolean;
   autoSuspendEnabled: boolean;
   idleThresholdMinutes: number;
   chatAutoReturnSeconds: ChatAutoReturnSeconds;
@@ -72,6 +73,7 @@ export interface UserSettings {
 export const DEFAULT_ACCENT_COLOR = '#f5be86';
 
 export const DEFAULT_SETTINGS: UserSettings = {
+  pinDashboardTab: false,
   autoSuspendEnabled: true,
   idleThresholdMinutes: 15,
   chatAutoReturnSeconds: 15,
@@ -96,7 +98,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   patreonUrl: 'https://www.patreon.com/abudojana',
 };
 
-const SETTINGS_STORAGE_KEY = 'spacetabs_user_settings';
+export const SETTINGS_STORAGE_KEY = 'spacetabs_user_settings';
 
 /**
  * Pure normalizer ensuring persisted or storage-event UserSettings always have valid fields
@@ -117,6 +119,9 @@ export function normalizeUserSettings(rawInput: Record<string, any> | undefined 
     raw.lightPalette = 'snow';
   }
   const merged: UserSettings = { ...DEFAULT_SETTINGS, ...raw };
+  if (typeof merged.pinDashboardTab !== 'boolean') {
+    merged.pinDashboardTab = false;
+  }
   if (typeof merged.showSectionActiveDot !== 'boolean') {
     merged.showSectionActiveDot = true;
   }

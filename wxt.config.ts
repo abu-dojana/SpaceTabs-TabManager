@@ -14,7 +14,7 @@ export default defineConfig({
       128: 'icon-128.png',
     },
     action: {
-      default_title: 'Jump to SpaceTabs Dashboard (Alt+Shift+W)',
+      default_title: 'Open SpaceTabs (Alt+Shift+W)',
     },
     permissions: [
       'tabs',
@@ -31,7 +31,7 @@ export default defineConfig({
           default: 'Alt+Shift+W',
           mac: 'Alt+Shift+W',
         },
-        description: 'Focus or open the pinned Index Dashboard tab',
+        description: 'Open SpaceTabs Popup or focus pinned Dashboard tab',
       },
     },
     oauth2: {

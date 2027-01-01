@@ -71,8 +71,10 @@ export async function switchWindowToSpace(
         }
       }
 
-      // Explicitly identify the pinned dashboard tab
-      const dashboardTab = allTabs.find((t) => t.url?.startsWith(dashboardUrl));
+      // Explicitly identify the SpaceTabs dashboard tab if present (Pinned Tab 0 mode)
+      const dashboardTab =
+        allTabs.find((t) => t.active && getEffectiveTabUrl(t).startsWith(dashboardUrl)) ||
+        allTabs.find((t) => getEffectiveTabUrl(t).startsWith(dashboardUrl));
       if (dashboardTab?.id) {
         // Focus dashboard first so closing other tabs doesn't trigger random tab focus handover
         await chrome.tabs.update(dashboardTab.id, { active: true });
@@ -242,38 +244,17 @@ export async function switchWindowToSpace(
         }
       }
 
-      // 2. Clear old native group mappings & close previous tabs in Chrome
-      await clearWindowChromeGroupMappings(windowId);
-      const tabIdsToClose = tabsToClose
-        .map((t) => t.id)
-        .filter((id): id is number => typeof id === 'number');
-
-      if (tabIdsToClose.length > 0) {
-        try {
-          await chrome.tabs.remove(tabIdsToClose);
-        } catch {
-          for (const id of tabIdsToClose) {
-            await chrome.tabs.remove(id).catch(() => {});
-          }
-        }
-      }
-
-      // Re-assert focus on dashboard tab after closing previous tabs
-      if (dashboardTab?.id) {
-        await chrome.tabs.update(dashboardTab.id, { active: true });
-      }
-
-      // 3. Set the new active space for this window
+      // 2. Set the new active space for this window & fetch target tabs
       await setWindowActiveSpaceId(windowId, normalizedTarget);
-
-      // 4. Fetch tabs for the target space
       const targetTabs = await db.tabs
         .where('spaceId')
         .equals(normalizedTarget)
         .sortBy('order');
 
-      // 5. Open target tabs (dormant placeholders if discardOnSpaceSwitch is true, or real URLs if false)
+      // 3. Open target tabs BEFORE closing previous tabs so windows in Toolbar Popup mode
+      //    (where no pinned dashboard tab sits at index 0) never drop to 0 open tabs and close.
       const settings = await getUserSettings();
+      let createdInThisWindowCount = 0;
       for (let i = 0; i < targetTabs.length; i++) {
         const tabRecord = targetTabs[i];
         const cleanUrl = decodeRealUrl(tabRecord.url);
@@ -293,7 +274,9 @@ export async function switchWindowToSpace(
           continue;
         }
 
-        const shouldSuspend = settings.discardOnSpaceSwitch && isSuspendableUrl(cleanUrl);
+        const activateCreated = !dashboardTab?.id && createdInThisWindowCount === 0;
+        const shouldSuspend =
+          !activateCreated && settings.discardOnSpaceSwitch && isSuspendableUrl(cleanUrl);
         const openUrl = shouldSuspend
           ? buildSuspendedUrl(cleanUrl, tabRecord.title, tabRecord.favIconUrl)
           : cleanUrl;
@@ -301,8 +284,9 @@ export async function switchWindowToSpace(
         const created = await chrome.tabs.create({
           windowId,
           url: openUrl,
-          active: false,
+          active: activateCreated,
         });
+        createdInThisWindowCount++;
 
         if (created.id) {
           await db.tabs.update(tabRecord.id, {
@@ -314,10 +298,35 @@ export async function switchWindowToSpace(
         }
       }
 
-      // 5b. Project target space's tab groups onto native Chrome Tab Groups (if enabled)
+      // 4. Clear old native group mappings & close previous tabs in Chrome
+      await clearWindowChromeGroupMappings(windowId);
+      const tabIdsToClose = tabsToClose
+        .map((t) => t.id)
+        .filter((id): id is number => typeof id === 'number');
+      const tabIdsToCloseSet = new Set(tabIdsToClose);
+      const hasSurvivingExistingTab = allTabs.some(
+        (t) => typeof t.id === 'number' && !tabIdsToCloseSet.has(t.id)
+      );
+
+      if (createdInThisWindowCount === 0 && !hasSurvivingExistingTab) {
+        // Switching to an empty Space in Toolbar Popup mode with 0 pinned tabs: keep window alive with a New Tab
+        await chrome.tabs.create({ windowId, active: true });
+      }
+
+      if (tabIdsToClose.length > 0) {
+        try {
+          await chrome.tabs.remove(tabIdsToClose);
+        } catch {
+          for (const id of tabIdsToClose) {
+            await chrome.tabs.remove(id).catch(() => {});
+          }
+        }
+      }
+
+      // 5. Project target space's tab groups onto native Chrome Tab Groups (if enabled)
       await pushSpaceGroupsToWindow(windowId, normalizedTarget, { alreadyLocked: true });
 
-      // 6. Guarantee that focus remains locked to the dashboard tab
+      // 6. When in Pinned Tab 0 mode, guarantee that focus remains locked to the dashboard tab
       if (dashboardTab?.id) {
         await chrome.tabs.update(dashboardTab.id, { active: true });
       }

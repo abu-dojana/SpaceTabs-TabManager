@@ -213,6 +213,13 @@ export function useSettingsController(isOpen: boolean, initialTab: SettingsTabId
       await syncSpaceVisualTabOrder(useUIStore.getState().activeSpaceId || UNSAVED_SPACE_ID);
     } else if (key === 'syncTabGroupCollapseWithStrip' && nextVal && updated.syncChromeTabGroups) {
       await pushAllActiveWindowsGroupsToChrome({ applyCollapse: true });
+    } else if (key === 'pinDashboardTab') {
+      showToast(
+        nextVal
+          ? 'Pinned SpaceTabs at Tab 0 across windows'
+          : 'Switched to Toolbar Popup mode'
+      );
+      return;
     }
     showToast('Setting saved');
   };

@@ -212,7 +212,9 @@ export async function openTabInNewWindow(tab: {
         newWin.tabs && newWin.tabs.length > 0
           ? newWin.tabs
           : await chrome.tabs.query({ windowId: newWin.id }).catch(() => []);
-      const createdTab = winTabs.find((t) => !t.pinned) || winTabs[0];
+      const isNonDash = (t: chrome.tabs.Tab) =>
+        !t.pinned && !(t.url || t.pendingUrl || '').startsWith(dashboardUrl);
+      const createdTab = winTabs.find(isNonDash) || winTabs[0];
       await db.tabs.update(tab.id, {
         chromeTabId: createdTab?.id,
         windowId: newWin.id,
@@ -281,7 +283,10 @@ export async function openSelectedTabsInNewWindow(tabIds: string[]) {
         focused: true,
       });
       if (newWin?.id) {
-        const createdTab = newWin.tabs?.find((t) => !t.pinned) || newWin.tabs?.[0];
+        const dashUrl = chrome.runtime.getURL('/dashboard.html');
+        const createdTab =
+          newWin.tabs?.find((t) => !t.pinned && !(t.url || t.pendingUrl || '').startsWith(dashUrl)) ||
+          newWin.tabs?.[0];
         await db.tabs.update(firstRecord.id, {
           chromeTabId: createdTab?.id,
           windowId: newWin.id,

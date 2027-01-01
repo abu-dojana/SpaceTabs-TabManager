@@ -9,6 +9,7 @@ import { TasksView } from '@/components/canvas/TasksView';
 import { ChatView } from '@/components/canvas/ChatView';
 import { CreateSpaceModal } from '@/components/modals/CreateSpaceModal';
 import { MoveToSectionModal } from '@/components/modals/MoveToSectionModal';
+import { FirstRunOnboardingModal } from '@/components/modals/FirstRunOnboardingModal';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { useUIStore } from '@/store/uiStore';
 import {
@@ -78,7 +79,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
   }
 }
 
-export default function App() {
+export default function App({ isPopup = false }: { isPopup?: boolean } = {}) {
   const {
     activeView,
     setActiveSpaceId,
@@ -149,11 +150,17 @@ export default function App() {
       }
     };
 
+    const handleTabAttached = () => {
+      syncActiveSpaceFromWindow();
+    };
+
     window.addEventListener('focus', handleFocus);
     chrome.storage?.onChanged?.addListener(handleSessionStorageChange);
+    chrome.tabs?.onAttached?.addListener(handleTabAttached);
     return () => {
       window.removeEventListener('focus', handleFocus);
       chrome.storage?.onChanged?.removeListener(handleSessionStorageChange);
+      chrome.tabs?.onAttached?.removeListener(handleTabAttached);
     };
   }, [setActiveSpaceId]);
 
@@ -278,10 +285,12 @@ export default function App() {
         {/* Modals */}
         <CreateSpaceModal />
         <MoveToSectionModal />
+        <FirstRunOnboardingModal isPopup={isPopup} />
         <SettingsModal
           isOpen={isSettingsOpen}
           onClose={() => setSettingsOpen(false)}
           initialTab={settingsTab}
+          isPopup={isPopup}
         />
       </div>
     </ErrorBoundary>

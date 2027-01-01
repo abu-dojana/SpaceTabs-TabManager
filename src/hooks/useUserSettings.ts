@@ -3,10 +3,9 @@ import {
   getUserSettings,
   normalizeUserSettings,
   DEFAULT_SETTINGS,
+  SETTINGS_STORAGE_KEY,
   type UserSettings,
 } from '@/services/settings';
-
-const SETTINGS_STORAGE_KEY = 'spacetabs_user_settings';
 
 /**
  * Reactively loads user settings from chrome.storage.local and subscribes to live changes.

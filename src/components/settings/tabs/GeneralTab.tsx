@@ -1,5 +1,5 @@
 import React from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, Sparkles } from 'lucide-react';
 import {
   type AutoReturnView,
   type ChatAutoReturnSeconds,
@@ -17,6 +17,7 @@ interface GeneralTabProps {
   onSelectViewAutoReturn: (view: AutoReturnView, seconds: ChatAutoReturnSeconds) => void;
   onToggleAutoReturnUi: (field: 'showBackToTabsButton' | 'showInlineToggle') => void;
   onRestoreAllSuspended?: () => void;
+  onOpenOnboarding?: () => void;
 }
 
 export const GeneralTab: React.FC<GeneralTabProps> = ({
@@ -28,6 +29,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
   onSelectViewAutoReturn,
   onToggleAutoReturnUi,
   onRestoreAllSuspended,
+  onOpenOnboarding,
 }) => {
   return (
     <div className="space-y-6 animate-in fade-in duration-100">
@@ -40,6 +42,14 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
         </p>
 
         <div className="space-y-3.5">
+          <ToggleRow
+            title="Pin SpaceTabs Dashboard at Tab 0"
+            description="Keep SpaceTabs pinned as the compact first tab in every browser window. When off (default), clicking the SpaceTabs toolbar icon opens a popup dropdown without creating a tab."
+            checked={Boolean(settings.pinDashboardTab)}
+            onToggle={() => onToggle('pinDashboardTab')}
+            isLight={isLight}
+          />
+
           <ToggleRow
             title="Open in New Window by Default"
             description="When clicking a space, open it in a dedicated new window instead of the current window."
@@ -115,6 +125,31 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Restore URLs</span>
+              </button>
+            </div>
+          )}
+
+          {onOpenOnboarding && (
+            <div
+              className={`p-3.5 rounded-xl border flex items-center justify-between gap-4 ${
+                isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/60 border-slate-800'
+              }`}
+            >
+              <div>
+                <div className={`font-semibold text-xs ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                  Welcome & Launch Mode Guide
+                </div>
+                <div className={`text-[11px] mt-0.5 ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>
+                  Re-open the SpaceTabs first-run overview and launch mode selector (Toolbar Popup vs. Pinned Tab 0).
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenOnboarding}
+                className="px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-600/15 hover:bg-blue-600/25 text-blue-400 border border-blue-500/30 transition flex items-center gap-1.5 flex-shrink-0 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Welcome Guide</span>
               </button>
             </div>
           )}

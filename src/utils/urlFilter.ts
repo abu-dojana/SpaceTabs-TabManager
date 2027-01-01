@@ -9,8 +9,8 @@ export function isSystemOrExtensionUrl(url?: string): boolean {
 
   const lower = url.toLowerCase();
 
-  // Filter out the extension's own dashboard tab so it doesn't list itself as a space tab
-  if (lower.includes('/dashboard.html')) return true;
+  // Filter out the extension's own dashboard/popup pages so they never list as space tabs
+  if (lower.includes('/dashboard.html') || lower.includes('/popup.html')) return true;
 
   // Filter out DevTools inspector tabs/windows
   if (lower.startsWith('devtools://')) return true;

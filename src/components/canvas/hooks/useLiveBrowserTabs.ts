@@ -27,11 +27,14 @@ export function useLiveBrowserTabs(allSpaceTabs?: Tab[]) {
   React.useEffect(() => {
     let isMounted = true;
 
-    getHostWindowId().then((winId) => {
-      if (isMounted && winId) {
-        setCurrentWindowId(winId);
-      }
-    });
+    const syncHostWin = () => {
+      getHostWindowId().then((winId) => {
+        if (isMounted && winId) {
+          setCurrentWindowId(winId);
+        }
+      });
+    };
+    syncHostWin();
 
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -64,11 +67,16 @@ export function useLiveBrowserTabs(allSpaceTabs?: Tab[]) {
       }, 60);
     };
 
+    const onAttached = () => {
+      syncHostWin();
+      onEvent();
+    };
+
     chrome.tabs.onCreated.addListener(onEvent);
     chrome.tabs.onRemoved.addListener(onEvent);
     chrome.tabs.onUpdated.addListener(onEvent);
     chrome.tabs.onActivated.addListener(onEvent);
-    chrome.tabs.onAttached?.addListener(onEvent);
+    chrome.tabs.onAttached?.addListener(onAttached);
     chrome.tabs.onDetached?.addListener(onEvent);
     chrome.tabs.onReplaced?.addListener(onEvent);
 
@@ -79,7 +87,7 @@ export function useLiveBrowserTabs(allSpaceTabs?: Tab[]) {
       chrome.tabs.onRemoved.removeListener(onEvent);
       chrome.tabs.onUpdated.removeListener(onEvent);
       chrome.tabs.onActivated.removeListener(onEvent);
-      chrome.tabs.onAttached?.removeListener(onEvent);
+      chrome.tabs.onAttached?.removeListener(onAttached);
       chrome.tabs.onDetached?.removeListener(onEvent);
       chrome.tabs.onReplaced?.removeListener(onEvent);
     };

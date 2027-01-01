@@ -43,9 +43,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   onClose,
   initialTab = 'general',
+  isPopup = false,
 }) => {
   const c = useSettingsController(isOpen, initialTab);
-  const { settingsScrollTarget } = useUIStore();
+  const { settingsScrollTarget, setOnboardingOpen } = useUIStore();
 
   if (!isOpen) return null;
 
@@ -84,11 +85,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-6 animate-in fade-in duration-100"
+      className={`fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center animate-in fade-in duration-100 ${
+        isPopup ? 'p-2.5' : 'p-6'
+      }`}
       onClick={onClose}
     >
       <div
-        className={`w-full max-w-4xl h-[680px] max-h-[90vh] flex flex-col rounded-2xl shadow-2xl select-none animate-in fade-in zoom-in-95 duration-100 overflow-hidden relative border ${
+        className={`w-full max-w-4xl flex flex-col rounded-2xl shadow-2xl select-none animate-in fade-in zoom-in-95 duration-100 overflow-hidden relative border ${
+          isPopup ? 'h-[560px] max-h-[95vh]' : 'h-[680px] max-h-[90vh]'
+        } ${
           c.isLight
             ? 'bg-white border-slate-300 text-slate-900 shadow-slate-900/10'
             : 'bg-slate-900 border-slate-700 text-slate-100 shadow-black/80'
@@ -97,7 +102,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       >
         {/* Header */}
         <div
-          className={`px-8 py-5 border-b flex items-center justify-between flex-shrink-0 ${
+          className={`${
+            isPopup ? 'px-5 py-3.5' : 'px-8 py-5'
+          } border-b flex items-center justify-between flex-shrink-0 ${
             c.isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/80 border-slate-800'
           }`}
         >
@@ -135,7 +142,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Body */}
         <div className="flex-1 flex overflow-hidden">
           <nav
-            className={`w-56 border-r p-3.5 space-y-1.5 flex-shrink-0 ${
+            className={`${
+              isPopup ? 'w-44 p-2.5' : 'w-56 p-3.5'
+            } border-r space-y-1.5 flex-shrink-0 overflow-y-auto ${
               c.isLight ? 'bg-slate-50/90 border-slate-200' : 'bg-slate-950/90 border-slate-800'
             }`}
           >
@@ -149,7 +158,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </nav>
 
           <div
-            className={`flex-1 overflow-y-auto p-8 text-xs space-y-7 ${
+            className={`flex-1 overflow-y-auto ${
+              isPopup ? 'p-5' : 'p-8'
+            } text-xs space-y-7 ${
               c.isLight ? 'bg-white text-slate-900' : 'bg-slate-900 text-slate-100'
             }`}
           >
@@ -163,6 +174,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onSelectViewAutoReturn={c.handleSelectViewAutoReturn}
                 onToggleAutoReturnUi={c.handleToggleAutoReturnUi}
                 onRestoreAllSuspended={c.handleRestoreAllSuspended}
+                onOpenOnboarding={() => {
+                  onClose();
+                  setOnboardingOpen(true);
+                }}
               />
             )}
 

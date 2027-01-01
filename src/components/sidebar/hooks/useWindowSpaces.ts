@@ -10,16 +10,21 @@ export function useWindowSpaces() {
   const [windowSpaces, setWindowSpaces] = React.useState<Map<number, string | null>>(new Map());
   const [currentWindowId, setCurrentWindowId] = React.useState<number | null>(null);
 
-  // Initialize and anchor host window ID from the dashboard's own tab context
+  // Initialize and keep host window ID in sync with the dashboard/popup context
   React.useEffect(() => {
     let isMounted = true;
-    getHostWindowId().then((winId) => {
-      if (isMounted && winId) {
-        setCurrentWindowId(winId);
-      }
-    });
+    const syncHostWin = () => {
+      getHostWindowId().then((winId) => {
+        if (isMounted && winId) {
+          setCurrentWindowId(winId);
+        }
+      });
+    };
+    syncHostWin();
+    chrome.tabs?.onAttached?.addListener(syncHostWin);
     return () => {
       isMounted = false;
+      chrome.tabs?.onAttached?.removeListener(syncHostWin);
     };
   }, []);
 
